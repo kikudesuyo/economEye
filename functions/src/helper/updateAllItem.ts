@@ -14,8 +14,12 @@ export async function updateAllItems() {
     ).map(async (ref) => {
       const itemSnapshot = await ref.get();
       const itemData = itemSnapshot.data() as ItemData;
-      const latestItem = await updateItem(itemData);
-      batch.update(ref, latestItem);
+      // 1 件の取得失敗で全件の更新が止まらないようにする
+      try {
+        batch.update(ref, await updateItem(itemData));
+      } catch (error) {
+        logger.error(`Failed to update item ${ref.id}.`, error);
+      }
     })
   );
   await batch.commit().catch(() => {
