@@ -1,5 +1,5 @@
 import * as admin from "firebase-admin";
-import { DocumentReference } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
 
@@ -36,20 +36,14 @@ export const setData = async (
   uid: string,
   itemData: ItemData
 ): Promise<void> => {
-  const itemRef = await db.collection("items").add(itemData);
-  const userSnapshot = await db.collection("users").doc(uid).get();
+  const userRef = db.collection("users").doc(uid);
+  const userSnapshot = await userRef.get();
   if (!userSnapshot.exists) {
     throw new HttpsError("internal", `The following uid does not exist${uid}.`);
   }
-  const oldItemData = userSnapshot.data() as {
-    itemRefs: DocumentReference[];
-    tagRefs: DocumentReference[];
-  };
-  const newItemData = {
-    ...oldItemData,
-    itemRefs: [...oldItemData.itemRefs, itemRef],
-  };
-  await db.collection("users").doc(uid).set(newItemData);
+  const itemRef = await db.collection("items").add(itemData);
+  // 同時に登録しても片方が消えないように、配列へ追記する
+  await userRef.update({ itemRefs: FieldValue.arrayUnion(itemRef) });
 };
 
 export const updateItem = async (itemData: ItemData): Promise<ItemData> => {
@@ -59,7 +53,7 @@ export const updateItem = async (itemData: ItemData): Promise<ItemData> => {
     janCode: itemData.janCode,
     condition: itemData.condition,
   });
-  const newItemData: ItemData = { ...itemData };
+  const newItemData: ItemData = { ...itemData, prices: [...itemData.prices] };
   const yahooItemData = await yahooItem.fetchCheapestItem().catch((error) => {
     if (error instanceof InventryError) {
       logger.info("Item not found on Yahoo.");
@@ -70,5 +64,5 @@ export const updateItem = async (itemData: ItemData): Promise<ItemData> => {
   });
   newItemData["url"] = yahooItemData.url;
   newItemData.prices.push({ date: today(), value: yahooItemData.price });
-  return itemData;
+  return newItemData;
 };
