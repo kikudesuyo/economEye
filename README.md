@@ -15,7 +15,8 @@ economEye is a web application that tracks the price trends of products over tim
 
 - React + TypeScript + Vite
 - Tailwind CSS
-- Firebase (App Hosting, Authentication, Firestore Database, Functions)
+- Hono (Cloud Run) + Postgres (Neon)
+- Cloudflare Workers
 
 ### Installation and Setup
 
@@ -26,7 +27,7 @@ economEye is a web application that tracks the price trends of products over tim
    `cd economEye`
 
 3. Install dependencies:
-   `npm install`
+   `npm ci` (`web/` と `api/` のそれぞれで実行。API の環境変数は `api/README.md`)
 
 ### How to Use
 
@@ -47,7 +48,8 @@ economEye は、商品の価格推移を捉える Web アプリケーション�
 
 - React + TypeScript + Vite
 - Tailwind CSS
-- Firebase (App Hosting, Authentication, Firestore Database, Functions)
+- Hono (Cloud Run) + Postgres (Neon)
+- Cloudflare Workers
 
 ### インストールと設定
 
@@ -58,7 +60,7 @@ economEye は、商品の価格推移を捉える Web アプリケーション�
    `cd economEye`
 
 3. 依存関係をインストール:
-   `npm install`
+   `npm ci` (`web/` と `api/` のそれぞれで実行。API の環境変数は `api/README.md`)
 
 ### 使用方法
 
