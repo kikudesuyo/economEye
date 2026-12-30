@@ -13,7 +13,7 @@
     "@formkit/tempo": "^0.1.2",
     "@types/firebase": "^3.2.1",
     "chart.js": "^4.4.2",
-    "dotenv": "^16.4.5",
+    "dotenv": "^18.0.10",
     "firebase": "^10.8.0",
     "firebase-functions": "^4.8.0",
     "node-typescript": "^0.1.3",
