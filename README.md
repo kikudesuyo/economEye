@@ -1,69 +1,25 @@
-# economEye - 商品の価格推移を捉える Web アプリケーション
+# economEye
 
-[English](#english) | [日本語](#日本語)
+商品 (JAN コード) の価格推移を追う Web アプリ。Yahoo ショッピングの最安値を毎日記録する。
 
-## English
+## 構成
 
-economEye is a web application that tracks the price trends of products over time.
+- `api/` Go (chi, gorm) の API。Cloud Run。`./main` が HTTP サーバー、`./main update` が価格更新
+- `web/` SvelteKit。Cloudflare Workers。`/api/*` を Cloud Run へ中継する
+- `sql/` Atlas のマイグレーション (PostgreSQL、Neon)
+- `docs/design.md` スキーマと API の仕様
 
-### Features
+公開先: https://economeye.kikudesuyo.dev
 
-- Product Registration: Add the products you want to track
-- Price Trend Monitoring: Check the price trends of registered products
+## 運用
 
-### Tech Stack
+- main への push で `deploy-api.yml` が、マイグレーション、イメージのビルド、Cloud Run (サービスと価格更新ジョブ) のデプロイを行う (GitHub Actions + WIF)
+- `update-prices.yml` が毎日 00:00 JST に価格更新ジョブを実行する
+- 環境変数は DATABASE_URL、JWT_SECRET、YAHOO_CLIENT_ID の 3 つで、Secret Manager に置く
 
-- React + TypeScript + Vite
-- Tailwind CSS
-- Hono (Cloud Run) + Postgres (Neon)
-- Cloudflare Workers
+## 開発
 
-### Installation and Setup
-
-1. Clone the repository:
-   `git clone https://github.com/kikudesuyo/economEye.git`
-
-2. Navigate to the project directory:
-   `cd economEye`
-
-3. Install dependencies:
-   `npm ci` (`web/` と `api/` のそれぞれで実行。API の環境変数は `api/README.md`)
-
-### How to Use
-
-1. Create an account or log in
-2. Register products
-3. Check the price trends and make informed purchasing decisions!
-
-## 日本語
-
-economEye は、商品の価格推移を捉える Web アプリケーションです。
-
-### 機能
-
-- 商品登録機能: 欲しい商品を登録できます
-- 価格推移確認: 登録した商品の価格推移を確認できます
-
-### 技術スタック
-
-- React + TypeScript + Vite
-- Tailwind CSS
-- Hono (Cloud Run) + Postgres (Neon)
-- Cloudflare Workers
-
-### インストールと設定
-
-1. リポジトリをクローン:
-   `git clone https://github.com/kikudesuyo/economEye.git`
-
-2. プロジェクトディレクトリに移動:
-   `cd economEye`
-
-3. 依存関係をインストール:
-   `npm ci` (`web/` と `api/` のそれぞれで実行。API の環境変数は `api/README.md`)
-
-### 使用方法
-
-1. アカウントを作成またはログイン
-2. 商品を登録
-3. 価格推移を確認して商品を購入!
+```bash
+cd api && go test ./...          # DB が要るテストは TEST_DATABASE_URL を指定したときだけ動く
+cd web && pnpm install && pnpm run dev
+```
