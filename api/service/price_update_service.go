@@ -56,7 +56,7 @@ func UpdateAllPrices(ctx context.Context, yahoo library.YahooLookup, date time.T
 }
 
 func updateItemPrice(ctx context.Context, db library.IDB, yahoo library.YahooLookup, item entity.Item, date time.Time) (bool, error) {
-	hit, err := yahoo.Lookup(ctx, item.JanCode, item.Condition)
+	hit, err := yahoo.Lookup(ctx, *item.JanCode, item.Condition)
 	if err != nil {
 		return false, xerror.UpstreamErr(err)
 	}

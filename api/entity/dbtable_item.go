@@ -13,7 +13,7 @@ const (
 type Item struct {
 	ID        string    `gorm:"column:id;primaryKey;default:gen_random_uuid()"`
 	UserID    string    `gorm:"column:user_id"`
-	JanCode   string    `gorm:"column:jan_code"`
+	JanCode   *string   `gorm:"column:jan_code"`
 	ItemName  string    `gorm:"column:item_name"`
 	Condition string    `gorm:"column:condition"`
 	ImageURL  string    `gorm:"column:image_url"`

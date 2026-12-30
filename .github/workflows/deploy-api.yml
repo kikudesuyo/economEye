@@ -66,7 +66,7 @@ jobs:
             --image "$IMAGE" \
             --project "$PROJECT" --region "$REGION" \
             --service-account "$RUNTIME_SA" \
-            --set-secrets "DATABASE_URL=DATABASE_URL:latest,JWT_SECRET=JWT_SECRET:latest,YAHOO_CLIENT_ID=YAHOO_CLIENT_ID:latest" \
+            --set-secrets "DATABASE_URL=DATABASE_URL:latest,JWT_SECRET=JWT_SECRET:latest,YAHOO_CLIENT_ID=YAHOO_CLIENT_ID:latest,MCP_TOKEN=MCP_TOKEN:latest,MCP_USER_EMAIL=MCP_USER_EMAIL:latest" \
             --clear-env-vars \
             --min-instances 0 --max-instances 1 \
             --cpu 1 --memory 512Mi \
