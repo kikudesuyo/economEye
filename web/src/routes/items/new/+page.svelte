@@ -41,7 +41,7 @@
 				body: { jan_code: jan, item_name: itemName.trim(), condition }
 			});
 			await invalidateAll();
-			await goto(resolve('/items'));
+			await goto(resolve('/items?tab=yahoo'));
 		} catch (e) {
 			if (e instanceof ApiError && e.code === 'unauthorized') {
 				await goto(resolve('/login'));

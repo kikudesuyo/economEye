@@ -38,7 +38,7 @@
 				body: { email: normalized, password }
 			});
 			await invalidateAll();
-			await goto(resolve('/top'));
+			await goto(resolve('/items'));
 		} catch (e) {
 			error = signupErrorMessage(e);
 		} finally {

@@ -39,6 +39,7 @@ docs/  この文書
 | POST /api/items | 必要 | `{jan_code, item_name, condition}` | 201 `data: Item` |
 | PATCH /api/items/{id} | 必要 | `{item_name}` | 200 `data: Item` |
 | DELETE /api/items/{id} | 必要 | なし | 200 `data: {id}` (価格と出品も消える) |
+| PUT /api/items/{id}/purchased | 必要 | `{purchased}` | 200 `data: Item`。購入済みは価格の取得と記録の対象外で、上限にも数えない |
 
 `Item` = `{id, jan_code, item_name, condition, image_url, url, prices: [{date: "YYYY/MM/DD", value: number|null}]}` (prices は日付の昇順)。
 

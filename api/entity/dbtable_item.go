@@ -19,8 +19,10 @@ type Item struct {
 	ImageURL  string  `gorm:"column:image_url"`
 	URL       string  `gorm:"column:url"`
 	// TrackYahoo は Yahoo で毎日価格を取るか。作成時に必ず指定する
-	TrackYahoo bool      `gorm:"column:track_yahoo"`
-	CreatedAt  time.Time `gorm:"column:created_at;->"`
+	TrackYahoo bool `gorm:"column:track_yahoo"`
+	// PurchasedAt があれば購入済み。価格の取得と記録の対象外で、上限にも数えない
+	PurchasedAt *time.Time `gorm:"column:purchased_at"`
+	CreatedAt   time.Time  `gorm:"column:created_at;->"`
 }
 
 func (Item) TableName() string { return "items" }

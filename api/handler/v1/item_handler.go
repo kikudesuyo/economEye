@@ -3,6 +3,7 @@ package v1
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/kikudesuyo/economEye/api/entity"
@@ -78,4 +79,21 @@ func HandleDeleteItem(r *http.Request, _ map[string]interface{}) (handler.Render
 		return nil, err
 	}
 	return entity.NewObjectResponse(map[string]string{"id": id}), nil
+}
+
+// HandlePutPurchased は PUT /api/items/{id}/purchased
+func HandlePutPurchased(r *http.Request, requestData map[string]interface{}) (handler.Renderer, error) {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return nil, err
+	}
+	var req entity.PutPurchasedRequest
+	if err := handler.ValidatePublicRequest(requestData, &req); err != nil {
+		return nil, err
+	}
+	item, err := service.SetPurchased(r.Context(), userID, chi.URLParam(r, "id"), *req.Purchased, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	return entity.NewObjectResponse(item), nil
 }

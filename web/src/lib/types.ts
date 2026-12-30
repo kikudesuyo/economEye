@@ -20,6 +20,7 @@ export type Item = {
 	image_url: string;
 	url: string;
 	track_yahoo?: boolean;
+	purchased?: boolean;
 	prices: Price[];
 	listings?: Listing[];
 };

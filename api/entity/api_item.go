@@ -53,6 +53,18 @@ func (r *PatchItemRequest) ValidateAndParse() error {
 	return validateItemName(r.ItemName)
 }
 
+// PutPurchasedRequest は PUT /api/items/{id}/purchased
+type PutPurchasedRequest struct {
+	Purchased *bool `json:"purchased"`
+}
+
+func (r *PutPurchasedRequest) ValidateAndParse() error {
+	if r.Purchased == nil {
+		return xerror.InvalidInputErr(errors.New("purchased required"))
+	}
+	return nil
+}
+
 // validateItemName は trim 済みの名前を検証する
 func validateItemName(name string) error {
 	if name == "" {
@@ -76,6 +88,7 @@ type ItemResponse struct {
 	ItemName   string            `json:"item_name"`
 	Condition  string            `json:"condition"`
 	TrackYahoo bool              `json:"track_yahoo"`
+	Purchased  bool              `json:"purchased"`
 	ImageURL   string            `json:"image_url"`
 	URL        string            `json:"url"`
 	Prices     []PriceResponse   `json:"prices"`

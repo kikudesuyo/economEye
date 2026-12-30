@@ -32,7 +32,7 @@ func FetchItemListByUserID(db library.IDB, userID string) ([]entity.Item, error)
 // trackYahoo が同じ商品を数える (上限は別々)
 func CountItemByUserID(db library.IDB, userID string, trackYahoo bool) (int64, error) {
 	var n int64
-	err := library.NewSession(db).Model(&entity.Item{}).Where("user_id = ? AND track_yahoo = ?", userID, trackYahoo).Count(&n).Error
+	err := library.NewSession(db).Model(&entity.Item{}).Where("user_id = ? AND track_yahoo = ? AND purchased_at IS NULL", userID, trackYahoo).Count(&n).Error
 	return n, handleDatabaseError(err)
 }
 
@@ -61,7 +61,7 @@ func UpdateItemURL(db library.IDB, id, url string) error {
 func FetchItemListWithoutPrice(db library.IDB, date time.Time) ([]entity.Item, error) {
 	var items []entity.Item
 	err := library.NewSession(db).
-		Where("track_yahoo AND jan_code IS NOT NULL AND NOT EXISTS (SELECT 1 FROM item_prices p WHERE p.item_id = items.id AND p.price_date = ?)", date).
+		Where("track_yahoo AND purchased_at IS NULL AND jan_code IS NOT NULL AND NOT EXISTS (SELECT 1 FROM item_prices p WHERE p.item_id = items.id AND p.price_date = ?)", date).
 		Order("created_at, id").Find(&items).Error
 	return items, handleDatabaseError(err)
 }
@@ -70,4 +70,10 @@ func FetchItemListWithoutPrice(db library.IDB, date time.Time) ([]entity.Item, e
 func DeleteItem(db library.IDB, userID, id string) (int64, error) {
 	res := library.NewSession(db).Where("id = ? AND user_id = ?", id, userID).Delete(&entity.Item{})
 	return res.RowsAffected, handleDatabaseError(res.Error)
+}
+
+// UpdateItemPurchasedAt は自分の商品の購入日時を変える。nil は未購入
+func UpdateItemPurchasedAt(db library.IDB, userID, id string, at *time.Time) error {
+	return handleDatabaseError(library.NewSession(db).Model(&entity.Item{}).
+		Where("id = ? AND user_id = ?", id, userID).Update("purchased_at", at).Error)
 }

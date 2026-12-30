@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import ItemCard from '$lib/components/ItemCard.svelte';
-	import { apiRequest } from '$lib/api';
+	import { ApiError, apiRequest } from '$lib/api';
 	import Button from '$lib/components/Button.svelte';
 	import ItemModal from '$lib/components/ItemModal.svelte';
 	import { isOtherItem, isYahooItem } from '$lib/item/listings';
@@ -24,12 +25,23 @@
 	const selected = $derived(items.find((item) => item.id === selectedId) ?? null);
 	const date = $derived(today());
 
-	let tab = $state<'yahoo' | 'other'>('yahoo');
+	// 技術書の中古が主なので、中古・他店を最初に出す
+	let tab = $state<'other' | 'yahoo' | 'purchased'>(
+		page.url.searchParams.get('tab') === 'yahoo' ? 'yahoo' : 'other'
+	);
 	const tabs = [
+		{ id: 'other', label: '中古・他店' },
 		{ id: 'yahoo', label: 'Yahoo' },
-		{ id: 'other', label: '中古・他店' }
+		{ id: 'purchased', label: '購入済み' }
 	] as const;
-	const shown = $derived(items.filter(tab === 'yahoo' ? isYahooItem : isOtherItem));
+	const view = $derived(tab === 'yahoo' ? 'yahoo' : 'other');
+	const shown = $derived(
+		items.filter((item) =>
+			tab === 'purchased'
+				? item.purchased
+				: !item.purchased && (tab === 'yahoo' ? isYahooItem(item) : isOtherItem(item))
+		)
+	);
 
 	// 整理: まとめて選んで削除する
 	let organizing = $state(false);
@@ -37,6 +49,7 @@
 	let confirming = $state(false);
 	let deleting = $state(false);
 	let deleteFailed = $state(false);
+	let purchaseError = $state('');
 
 	const stopOrganizing = () => {
 		organizing = false;
@@ -47,6 +60,24 @@
 		chosen = chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id];
 		confirming = false;
 	};
+	const setPurchased = async (id: Item['id'], purchased: boolean) => {
+		purchaseError = '';
+		try {
+			await apiRequest(`/api/items/${encodeURIComponent(String(id))}/purchased`, {
+				method: 'PUT',
+				body: { purchased }
+			});
+			selectedId = null;
+		} catch (e) {
+			purchaseError =
+				e instanceof ApiError && e.code === 'item_limit'
+					? '登録数の上限のため戻せません'
+					: '変更に失敗しました、時間をおいてもう一度お試しください';
+			selectedId = null;
+		}
+		await invalidateAll();
+	};
+
 	const remove = async (ids: Item['id'][]) => {
 		deleting = true;
 		deleteFailed = false;
@@ -75,8 +106,13 @@
 	{#if deleteFailed}
 		<ErrorMessage message="削除に失敗しました、時間をおいてもう一度お試しください" />
 	{/if}
-	<div class="w-full sm:max-w-sm">
-		<Segmented options={tabs} bind:value={tab} label="価格の出どころ" />
+	<ErrorMessage message={purchaseError} />
+	<div class="w-full sm:max-w-md">
+		<Segmented
+			options={tabs}
+			bind:value={() => tab, (v) => ((tab = v), stopOrganizing())}
+			label="一覧の種類"
+		/>
 	</div>
 	<div class="flex items-center justify-between text-sm">
 		<span class="text-zinc-500">{shown.length}件</span>
@@ -95,17 +131,21 @@
 			<ItemCard
 				{item}
 				{date}
-				view={tab}
+				{view}
 				selected={organizing ? chosen.includes(item.id) : undefined}
 				onopen={() => (organizing ? toggle(item.id) : (selectedId = item.id))}
 			/>
 		{/each}
 		{#if shown.length === 0}
 			<p class="col-span-full py-10 text-center text-sm text-zinc-500">
-				{tab === 'yahoo' ? '商品が登録されていません' : '記録はまだありません'}
+				{tab === 'yahoo'
+					? '商品が登録されていません'
+					: tab === 'other'
+						? '記録はまだありません'
+						: '購入済みの商品はありません'}
 			</p>
 		{/if}
-		{#if tab === 'yahoo' && !organizing}
+		{#if tab !== 'purchased' && !organizing}
 			<a
 				href={resolve('/items/new')}
 				class="flex min-h-14 items-center justify-center rounded-2xl border border-dashed border-zinc-300 py-4 text-sm font-bold text-zinc-600 hover:bg-white"
@@ -133,7 +173,8 @@
 {#if selected}
 	<ItemModal
 		item={selected}
-		view={tab}
+		{view}
+		onpurchased={(purchased) => setPurchased(selected.id, purchased)}
 		{date}
 		ondelete={() => remove([selected.id])}
 		onclose={() => (selectedId = null)}
