@@ -75,6 +75,8 @@ BLUEPRINT の `A-`/`C-`/`E-` コードは `error.code` に使わず、上の文�
 
 AI クライアント (Claude のカスタムコネクタ) 向けの Streamable HTTP。`Authorization: Bearer <MCP_TOKEN>` で認証し、MCP_USER_EMAIL のユーザーとして扱う。MCP_TOKEN が 32 バイト未満か未設定なら 404。
 - ツールは list_items、add_item、record_listings だけ。削除と変更はできない
+- record_listings は listings が空でもよく、確認した日時 (checked_at) だけを残す
+- subscriptions/listen は断る (開いたままになるため)
 - add_item は track_yahoo = false が既定で、ISBN が無くても登録できる。true なら画面からの登録と同じ
 - 出品は `listings` (販売元、価格、https の URL、タイトル、確認日時)。販売元は `^[a-z0-9_]{1,30}$`
 - このサーバーからメルカリなどを巡回しない。価格はクライアントが書き込む

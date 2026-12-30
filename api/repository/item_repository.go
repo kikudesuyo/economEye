@@ -77,3 +77,9 @@ func UpdateItemPurchasedAt(db library.IDB, userID, id string, at *time.Time) err
 	return handleDatabaseError(library.NewSession(db).Model(&entity.Item{}).
 		Where("id = ? AND user_id = ?", id, userID).Update("purchased_at", at).Error)
 }
+
+// UpdateItemCheckedAt は出品を確認した日時を残す
+func UpdateItemCheckedAt(db library.IDB, id string, at time.Time) error {
+	return handleDatabaseError(library.NewSession(db).Model(&entity.Item{}).
+		Where("id = ?", id).Update("checked_at", at).Error)
+}

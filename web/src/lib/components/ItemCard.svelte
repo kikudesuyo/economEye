@@ -66,7 +66,14 @@
 			<span class="block text-[11px] text-zinc-500">最安</span>
 			<span class="block text-lg font-bold tabular-nums">{formatYen(sellers[0].price)}</span>
 		{:else}
-			<span class="block text-xs text-zinc-400">記録なし</span>
+			<span class="block text-xs font-bold text-zinc-500">
+				{item.checked_at ? '出品なし' : '未確認'}
+			</span>
+			{#if item.checked_at}
+				<span class="block text-[11px] text-zinc-400">
+					{Number(item.checked_at.slice(5, 7))}/{Number(item.checked_at.slice(8, 10))} 確認
+				</span>
+			{/if}
 		{/if}
 	</span>
 </button>

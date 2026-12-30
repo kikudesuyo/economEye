@@ -12,6 +12,7 @@ import (
 	"github.com/kikudesuyo/economEye/api/library"
 	"github.com/kikudesuyo/economEye/api/service"
 	"github.com/kikudesuyo/economEye/api/xerror"
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -40,11 +41,15 @@ type itemSummary struct {
 	ListingCount int                      `json:"listing_count"`
 	Listings     []entity.ListingResponse `json:"listings" jsonschema:"新しいものから最大10件"`
 	TrackYahoo   bool                     `json:"track_yahoo"`
+	LastChecked  string                   `json:"last_checked,omitempty" jsonschema:"出品を最後に確認した日時。無ければ未確認"`
+	// WatchListings は出品を調べる対象か
+	WatchListings bool `json:"watch_listings" jsonschema:"true の商品は出品を調べる対象"`
 }
 
 func summarize(b entity.ItemResponse) itemSummary {
 	s := itemSummary{
-		ID: b.ID, Title: b.ItemName, ISBN: b.JanCode, Condition: b.Condition, TrackYahoo: b.TrackYahoo,
+		ID: b.ID, Title: b.ItemName, LastChecked: b.CheckedAt,
+		WatchListings: !b.TrackYahoo || b.Condition != entity.ConditionNew, ISBN: b.JanCode, Condition: b.Condition, TrackYahoo: b.TrackYahoo,
 		ListingCount: len(b.Listings), Listings: []entity.ListingResponse{},
 	}
 	// prices と listings はどちらも古い順
@@ -80,7 +85,7 @@ type listingInput struct {
 
 type recordListingsInput struct {
 	ItemID   string         `json:"item_id" jsonschema:"list_items が返す id"`
-	Listings []listingInput `json:"listings" jsonschema:"記録する出品。1回50件まで"`
+	Listings []listingInput `json:"listings" jsonschema:"記録する出品。1回50件まで。出品が無かったときは空"`
 }
 
 type recordListingsOutput struct {
@@ -104,9 +109,20 @@ func userID(ctx context.Context) string {
 func newServer() *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "economeye", Version: "1.0.0"}, nil)
 
+	// subscriptions/listen は接続を開いたままにする要求。このサーバーは通知を送らないので、
+	// 断らないと Cloud Run の上限 (5分) まで残る
+	s.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+			if method == "subscriptions/listen" {
+				return nil, &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: "not supported"}
+			}
+			return next(ctx, method, req)
+		}
+	})
+
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_items",
-		Description: "登録している商品の一覧。商品ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す。purchased は購入済みなので調べない",
+		Description: "登録している商品の一覧。商品ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す。価格を調べるときはこの一覧を正とし、watch_listings が true の商品をすべて調べる。purchased は購入済みなので調べない",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ listItemsInput) (*mcp.CallToolResult, listItemsOutput, error) {
 		items, err := service.FetchItemList(ctx, userID(ctx))
@@ -140,7 +156,7 @@ func newServer() *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "record_listings",
-		Description: "メルカリ、ラクマ、Amazon、ブックオフなどで見つけた出品の価格とリンクを商品に記録する。同じ記録は重複して追加されない",
+		Description: "メルカリ、ラクマ、Amazon、ブックオフなどで見つけた出品の価格とリンクを商品に記録する。同じ記録は重複して追加されない。調べて出品が無かった商品も、listings を空にして呼び、確認したことを残す",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in recordListingsInput) (*mcp.CallToolResult, recordListingsOutput, error) {
 		list := make([]service.ListingInput, len(in.Listings))
 		for i, l := range in.Listings {

@@ -38,7 +38,8 @@ func RecordListings(ctx context.Context, userID, itemID string, in []ListingInpu
 	if !uuidRe.MatchString(itemID) {
 		return 0, xerror.ItemNotFoundErr()
 	}
-	if len(in) == 0 || len(in) > MaxListingsPerCall {
+	// 0 件は「調べたが出品が無かった」の記録
+	if len(in) > MaxListingsPerCall {
 		return 0, xerror.InvalidInputErr(errors.New("listings count"))
 	}
 	rows := make([]entity.Listing, len(in))
@@ -73,6 +74,9 @@ func RecordListings(ctx context.Context, userID, itemID string, in []ListingInpu
 		if ok {
 			added++
 		}
+	}
+	if err := repository.UpdateItemCheckedAt(tx, itemID, now); err != nil {
+		return 0, err
 	}
 	if err := repository.CommitTx(tx); err != nil {
 		return 0, err

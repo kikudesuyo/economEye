@@ -240,8 +240,13 @@ func buildItemResponseList(db library.IDB, items []entity.Item) ([]entity.ItemRe
 		if it.JanCode != nil {
 			janCode = *it.JanCode
 		}
+		checkedAt := ""
+		if it.CheckedAt != nil {
+			checkedAt = it.CheckedAt.In(library.JST).Format(time.RFC3339)
+		}
 		out[i] = entity.ItemResponse{
-			ID: it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition, TrackYahoo: it.TrackYahoo, Purchased: it.PurchasedAt != nil,
+			CheckedAt: checkedAt,
+			ID:        it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition, TrackYahoo: it.TrackYahoo, Purchased: it.PurchasedAt != nil,
 			ImageURL: it.ImageURL, URL: it.URL, Prices: ps, Listings: ls,
 		}
 	}
