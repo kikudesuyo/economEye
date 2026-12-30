@@ -111,23 +111,19 @@ func parseListing(l ListingInput, now time.Time) (entity.Listing, error) {
 	}, nil
 }
 
-// AddBook は本を登録する。ISBN が無くても、Yahoo に商品が無くても登録する (出品を後から記録するため)
-func AddBook(ctx context.Context, userID, isbn, name, condition string) (*entity.ItemResponse, error) {
-	req := &entity.PostItemRequest{JanCode: isbn, ItemName: name, Condition: condition}
-	if isbn == "" {
+// AddItem は商品を登録する。trackYahoo なら画面からの登録と同じ (ISBN か JAN が必須)。
+// そうでなければ Yahoo を呼ばず、ほかの販売元の出品を記録するためだけの商品にする
+func AddItem(ctx context.Context, userID, janCode, name, condition string, trackYahoo bool) (*entity.ItemResponse, error) {
+	req := &entity.PostItemRequest{JanCode: janCode, ItemName: name, Condition: condition}
+	if janCode == "" && !trackYahoo {
 		// ISBN 以外の検証は共通の規則を使う
 		req.JanCode = "0000000000000"
 	}
 	if err := req.ValidateAndParse(); err != nil {
 		return nil, err
 	}
-
-	var hit *library.YahooHit
-	if isbn != "" {
-		if yahoo := library.GetYahoo(); yahoo != nil {
-			// 検索に失敗しても登録は続ける。価格は翌日の更新で入る
-			hit, _ = yahoo.Lookup(ctx, isbn, req.Condition)
-		}
+	if trackYahoo {
+		return CreateItem(ctx, userID, req)
 	}
 
 	tx := repository.BeginTx(library.GetDB(ctx))
@@ -136,44 +132,29 @@ func AddBook(ctx context.Context, userID, isbn, name, condition string) (*entity
 		return nil, err
 	}
 	item := &entity.Item{UserID: userID, ItemName: req.ItemName, Condition: req.Condition}
-	if isbn != "" {
-		item.JanCode = &isbn
-		dup, err := repository.ExistsItem(tx, userID, isbn, req.Condition)
-		if err != nil {
-			return nil, err
-		}
-		if dup {
-			return nil, xerror.DuplicateItemErr()
-		}
+	var dup bool
+	var err error
+	if janCode != "" {
+		item.JanCode = &janCode
+		dup, err = repository.ExistsItem(tx, userID, janCode, req.Condition)
 	} else {
-		dup, err := repository.ExistsItemByName(tx, userID, req.ItemName)
-		if err != nil {
-			return nil, err
-		}
-		if dup {
-			return nil, xerror.DuplicateItemErr()
-		}
+		dup, err = repository.ExistsItemByName(tx, userID, req.ItemName)
 	}
-	n, err := repository.CountItemByUserID(tx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if dup {
+		return nil, xerror.DuplicateItemErr()
+	}
+	n, err := repository.CountItemByUserID(tx, userID, false)
 	if err != nil {
 		return nil, err
 	}
 	if n >= entity.ItemLimit {
 		return nil, xerror.ItemLimitErr()
 	}
-	if hit != nil {
-		item.ImageURL, item.URL = hit.ImageURL, hit.URL
-	}
 	if err := repository.CreateItem(tx, item); err != nil {
 		return nil, err
-	}
-	if hit != nil {
-		price := hit.Price
-		if _, err := repository.CreateItemPrice(tx, &entity.ItemPrice{
-			ItemID: item.ID, PriceDate: library.TodayJST(time.Now()), Price: &price,
-		}); err != nil {
-			return nil, err
-		}
 	}
 	resp, err := buildItemResponse(tx, item)
 	if err != nil {

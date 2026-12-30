@@ -19,6 +19,7 @@ export type Item = {
 	condition: Condition;
 	image_url: string;
 	url: string;
+	track_yahoo?: boolean;
 	prices: Price[];
 	listings?: Listing[];
 };

@@ -29,9 +29,10 @@ func FetchItemListByUserID(db library.IDB, userID string) ([]entity.Item, error)
 	return items, handleDatabaseError(err)
 }
 
-func CountItemByUserID(db library.IDB, userID string) (int64, error) {
+// trackYahoo が同じ商品を数える (上限は別々)
+func CountItemByUserID(db library.IDB, userID string, trackYahoo bool) (int64, error) {
 	var n int64
-	err := library.NewSession(db).Model(&entity.Item{}).Where("user_id = ?", userID).Count(&n).Error
+	err := library.NewSession(db).Model(&entity.Item{}).Where("user_id = ? AND track_yahoo = ?", userID, trackYahoo).Count(&n).Error
 	return n, handleDatabaseError(err)
 }
 
@@ -60,7 +61,7 @@ func UpdateItemURL(db library.IDB, id, url string) error {
 func FetchItemListWithoutPrice(db library.IDB, date time.Time) ([]entity.Item, error) {
 	var items []entity.Item
 	err := library.NewSession(db).
-		Where("jan_code IS NOT NULL AND NOT EXISTS (SELECT 1 FROM item_prices p WHERE p.item_id = items.id AND p.price_date = ?)", date).
+		Where("track_yahoo AND jan_code IS NOT NULL AND NOT EXISTS (SELECT 1 FROM item_prices p WHERE p.item_id = items.id AND p.price_date = ?)", date).
 		Order("created_at, id").Find(&items).Error
 	return items, handleDatabaseError(err)
 }

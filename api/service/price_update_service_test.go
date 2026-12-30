@@ -18,7 +18,7 @@ func seedItems(t *testing.T, db *gorm.DB, uid string, n int) []entity.Item {
 	t.Helper()
 	items := make([]entity.Item, n)
 	for i := range items {
-		items[i] = entity.Item{UserID: uid, JanCode: ptr(jan(i + 1)), ItemName: "n", Condition: "new", URL: "old-url"}
+		items[i] = entity.Item{UserID: uid, JanCode: ptr(jan(i + 1)), ItemName: "n", Condition: "new", URL: "old-url", TrackYahoo: true}
 		if err := db.Create(&items[i]).Error; err != nil {
 			t.Fatal(err)
 		}
