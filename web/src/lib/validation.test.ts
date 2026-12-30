@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isValidEmail, isValidJanCode, isValidName, isValidPassword } from '$lib/validation';
+import {
+	isHttpUrl,
+	isValidEmail,
+	isValidJanCode,
+	isValidName,
+	isValidPassword
+} from '$lib/validation';
 
 describe('isValidJanCode', () => {
 	it('数字 13 桁だけ通す', () => {
@@ -32,5 +38,26 @@ describe('isValidPassword', () => {
 	it('6 文字以上', () => {
 		expect(isValidPassword('123456')).toBe(true);
 		expect(isValidPassword('12345')).toBe(false);
+	});
+});
+
+describe('isHttpUrl', () => {
+	it('http と https だけ通す', () => {
+		expect(isHttpUrl('https://example.com/a?b=1')).toBe(true);
+		expect(isHttpUrl('http://example.com')).toBe(true);
+	});
+	it('空、未定義、別のスキーム、URL でない文字列は通さない', () => {
+		for (const value of [
+			'',
+			null,
+			undefined,
+			'javascript:alert(1)',
+			'data:text/html,x',
+			'ftp://a.test',
+			'example.com',
+			'//a.test'
+		]) {
+			expect(isHttpUrl(value)).toBe(false);
+		}
 	});
 });

@@ -77,10 +77,15 @@ func CreateItem(ctx context.Context, userID string, req *entity.PostItemRequest)
 	}); err != nil {
 		return nil, err
 	}
+	// コミット後に失敗して「作成済みなのに 500」とならないよう、レスポンスはコミット前に組み立てる
+	resp, err := buildItemResponse(tx, item)
+	if err != nil {
+		return nil, err
+	}
 	if err := repository.CommitTx(tx); err != nil {
 		return nil, err
 	}
-	return buildItemResponse(db, item)
+	return resp, nil
 }
 
 // checkRegistrable は重複 (先) と 30 件上限を確認する

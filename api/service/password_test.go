@@ -23,3 +23,15 @@ func TestPassword(t *testing.T) {
 		}
 	}
 }
+
+func TestIsBcryptHash(t *testing.T) {
+	h, _ := HashPassword("secret1")
+	if !isBcryptHash(h) {
+		t.Fatal("bcrypt hash rejected")
+	}
+	for _, bad := range []string{"!", "", "not-a-hash"} {
+		if isBcryptHash(bad) {
+			t.Fatalf("%q accepted", bad)
+		}
+	}
+}

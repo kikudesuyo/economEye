@@ -8,19 +8,17 @@
 	import { getPriceArray, getPriceValueOnDate } from '$lib/item/priceDataFormatter';
 	import { displayPriceDiffMessage } from '$lib/item/priceDiffMessage';
 	import { renameItemErrorMessage } from '$lib/messages';
-	import { isValidName } from '$lib/validation';
+	import { isHttpUrl, isValidName } from '$lib/validation';
 	import type { Item } from '$lib/types';
 	import red from '$lib/assets/red.svg';
 
 	type Props = {
 		item: Item;
 		date: string;
-		/** ログイン中だけ商品名を保存できる */
-		editable: boolean;
 		onclose: () => void;
 		onrenamed?: (item: Item) => void;
 	};
-	let { item, date, editable, onclose, onrenamed }: Props = $props();
+	let { item, date, onclose, onrenamed }: Props = $props();
 
 	// 商品ごとに作り直されるので、初期値だけを使う
 	// svelte-ignore state_referenced_locally
@@ -36,10 +34,6 @@
 		error = '';
 		if (!isValidName(itemName)) {
 			error = '商品名を入力してください';
-			return;
-		}
-		if (!editable) {
-			canEdit = false;
 			return;
 		}
 		try {
@@ -145,16 +139,27 @@
 		</div>
 		<div class="flex flex-row justify-around">
 			<Button class="w-2/5" label="閉じる" onclick={onclose} />
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- 外部サイトへのリンク -->
-			<a
-				href={item.url}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="block w-2/5 rounded-2xl bg-orange-200 px-4 py-3 text-center font-bold hover:bg-orange-300"
-			>
-				購入
-			</a>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{#if isHttpUrl(item.url)}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- 外部サイトへのリンク -->
+				<a
+					href={item.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					class="block w-2/5 rounded-2xl bg-orange-200 px-4 py-3 text-center font-bold hover:bg-orange-300"
+				>
+					購入
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{:else}
+				<span
+					role="button"
+					aria-disabled="true"
+					data-testid="buy-disabled"
+					class="block w-2/5 cursor-not-allowed rounded-2xl bg-stone-200 px-4 py-3 text-center font-bold text-stone-500"
+				>
+					購入先なし
+				</span>
+			{/if}
 		</div>
 	</div>
 </div>

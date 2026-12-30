@@ -19,8 +19,10 @@ func handleDatabaseError(err error) error {
 		return xerror.DBRecordNotFoundErr(err)
 	}
 	var pgErr *pgconn.PgError
+	// 元のエラー (pgconn の本文は host や user を含みうる) は持ち回らず、ログ用の要約だけを残す
+	safe := errors.New(xerror.DBErrorSummary(err))
 	if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
-		return xerror.DBDuplicateEntryErr(err)
+		return xerror.DBDuplicateEntryErr(safe)
 	}
-	return xerror.UnknownDBInRepositoryErr(err)
+	return xerror.UnknownDBInRepositoryErr(safe)
 }

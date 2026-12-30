@@ -4,8 +4,11 @@ package xerror
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
+	"strings"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/morikuni/failure"
 )
 
@@ -93,10 +96,45 @@ func Cause(err error) string {
 	if err == nil {
 		return ""
 	}
+	cause := err
 	if c := failure.CauseOf(err); c != nil {
-		return c.Error()
+		cause = c
 	}
-	return err.Error()
+	// DB ドライバのエラーは本文に host や user を含みうるので、種類だけにする
+	if isDriverError(cause) {
+		return DBErrorSummary(cause)
+	}
+	return cause.Error()
+}
+
+// DBErrorSummary は DB エラーをログに出せる文字列にする。
+// PgError なら Code だけ、それ以外は一番内側のエラーの型名だけ (本文は出さない)
+func DBErrorSummary(err error) string {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		return "database error: pg code " + pgErr.Code
+	}
+	root := err
+	for {
+		next := errors.Unwrap(root)
+		if next == nil {
+			break
+		}
+		root = next
+	}
+	return fmt.Sprintf("database error: %T", root)
+}
+
+// isDriverError は pgx / pgconn 由来のエラーを含むか
+func isDriverError(err error) bool {
+	for e := err; e != nil; e = errors.Unwrap(e) {
+		name := strings.TrimPrefix(fmt.Sprintf("%T", e), "*")
+		if strings.HasPrefix(name, "pgconn.") || strings.HasPrefix(name, "pgx.") ||
+			strings.HasPrefix(name, "pgproto3.") || strings.HasPrefix(name, "pgtype.") {
+			return true
+		}
+	}
+	return false
 }
 
 const messageInternal = "内部エラー"

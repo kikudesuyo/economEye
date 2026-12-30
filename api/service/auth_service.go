@@ -53,6 +53,11 @@ func Login(ctx context.Context, req *entity.PostLoginRequest) (*AuthResult, erro
 		}
 		return nil, err
 	}
+	if !isBcryptHash(user.PasswordHash) {
+		// パスワード未設定 (移行ユーザー) でも bcrypt 1 回分の時間をかける
+		verifyDummy(req.Password)
+		return nil, xerror.InvalidCredentialsErr()
+	}
 	if !VerifyPassword(req.Password, user.PasswordHash) {
 		return nil, xerror.InvalidCredentialsErr()
 	}

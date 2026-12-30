@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -70,10 +72,20 @@ func NewDB(t *testing.T) *gorm.DB {
 func migrationSQL(t *testing.T) string {
 	t.Helper()
 	_, file, _, _ := runtime.Caller(0)
-	path := filepath.Join(filepath.Dir(file), "..", "..", "sql", "migrations", "20261230000000_init.sql")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read migration: %v", err)
+	dir := filepath.Join(filepath.Dir(file), "..", "..", "sql", "migrations")
+	files, err := filepath.Glob(filepath.Join(dir, "*.sql"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("list migrations: %v", err)
 	}
-	return string(b)
+	sort.Strings(files)
+	var sb strings.Builder
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatalf("read migration: %v", err)
+		}
+		sb.Write(b)
+		sb.WriteString("\n")
+	}
+	return sb.String()
 }

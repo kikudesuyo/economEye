@@ -38,9 +38,23 @@ func run(args []string) int {
 	return runServer(ctx)
 }
 
+// minJWTSecretBytes は HS256 の鍵として必要な最小の長さ
+const minJWTSecretBytes = 32
+
+// checkJWTSecret は JWT_SECRET が設定されていて 32 バイト以上かを確認する (値は出さない)
+func checkJWTSecret(secret string) error {
+	if secret == "" {
+		return errors.New("JWT_SECRET is not set")
+	}
+	if len(secret) < minJWTSecretBytes {
+		return fmt.Errorf("JWT_SECRET must be at least %d bytes", minJWTSecretBytes)
+	}
+	return nil
+}
+
 func runServer(ctx context.Context) int {
-	if library.Env("JWT_SECRET") == "" {
-		slog.Error("JWT_SECRET is not set")
+	if err := checkJWTSecret(library.Env("JWT_SECRET")); err != nil {
+		slog.Error(err.Error())
 		return 1
 	}
 	if err := library.InitDB(); err != nil {

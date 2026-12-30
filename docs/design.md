@@ -72,12 +72,16 @@ BLUEPRINT の `A-`/`C-`/`E-` コードは `error.code` に使わず、上の文�
 ## 画面 (SvelteKit)
 
 ルート: `/` ホーム、`/login`、`/signup`、`/top` (おすすめとお知らせ)、`/items` (一覧、カードとモーダルで価格推移グラフ)、`/items/new` (登録)。
-- 旧実装 (`git show 1231586:web/src` と、それ以前の `frontend/`) の見た目と文言を踏襲する。新しく書く文言に「。」やキャッチコピー風の言い回しを使わない
-- ゲストは localStorage ではなくコードに埋めたサンプル商品 (旧 `web/src/data/sample/*`) を表示する
+- 旧 React 実装の見た目と文言を踏襲する。新しく書く文言に「。」やキャッチコピー風の言い回しを使わない
+- ゲストは localStorage ではなくコードに埋めたサンプル商品 を表示する
 - ログイン状態は `GET /api/auth/me` で判定 (サーバー側の load で Cookie を API へ転送)。未ログインで `/items` `/items/new` に来たら `/login` へ
 - 入力検証は API と同じ規則。エラーは error.code ごとに日本語の文言を出す
 - Mobile (375x812) と PC (1280x800) で崩れないこと
 
-## 移行 (別ブランチ `migrate/data-63`、main に入れない)
-Firestore (economeye-d5146) の users / items / tags と Firebase Auth を Neon の上記スキーマへ。`condition` が無い商品は both。
-旧パスワードのハッシュは引き継げない場合、password_hash は '!' にして、パスワードを設定し直す一時スクリプトを用意する。
+## 移行
+Firestore の users / items / tags と Firebase Auth を、一度だけ Neon の上記スキーマへ移した (移行コードは別ブランチ `migrate/data-63` にあり、main には入れない)。`condition` が無い商品は both。旧パスワードのハッシュは引き継がず、password_hash は '!' (ログイン不可) にして、パスワードを設定し直す。
+
+## 運用メモ
+- デプロイ (`deploy-api.yml`) はマイグレーションを先に適用する。破壊的な変更は、先に互換のある形を出してから消す (expand / contract) 
+- 新しいリビジョンに問題があれば、`gcloud run services update-traffic economeye-api --to-revisions <直前のリビジョン>=100` で戻す
+- 価格更新の失敗は GitHub Actions の失敗通知で気づく。60 日間リポジトリに動きがないと schedule は止まるので、止まったら workflow_dispatch で再開する

@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"errors"
+
 	"github.com/kikudesuyo/economEye/api/library"
 	"github.com/kikudesuyo/economEye/api/xerror"
 	"gorm.io/gorm"
@@ -14,7 +16,7 @@ func BeginTx(db library.IDB) *gorm.DB {
 // CommitTx はコミットする
 func CommitTx(tx *gorm.DB) error {
 	if err := tx.Commit().Error; err != nil {
-		return xerror.DBCommitErr(err)
+		return xerror.DBCommitErr(errors.New(xerror.DBErrorSummary(err)))
 	}
 	return nil
 }

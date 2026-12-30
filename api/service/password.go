@@ -1,7 +1,7 @@
 package service
 
 import (
-	"sync"
+	"sync/atomic"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -20,15 +20,29 @@ func VerifyPassword(password, hash string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 
-var (
-	dummyHashOnce sync.Once
-	dummyHash     string
-)
+// dummyHash は起動時に 1 回だけ作る照合用のハッシュ (ログイン時に毎回作らない)
+var dummyHash = mustDummyHash()
 
-// verifyDummy はユーザーが存在しないときも同じ時間をかけるための照合 (メールの有無を時間で漏らさない)
+func mustDummyHash() string {
+	h, err := HashPassword("dummy-password")
+	if err != nil {
+		panic("generate dummy bcrypt hash: " + err.Error())
+	}
+	return h
+}
+
+// dummyVerifyCount はダミー照合の回数 (テストで、照合が行われたことを確かめる)
+var dummyVerifyCount atomic.Int64
+
+// verifyDummy はユーザーが存在しないときや、ハッシュが bcrypt 形式でないときも
+// 同じ時間をかけるための照合 (メールの有無を時間で漏らさない)
 func verifyDummy(password string) {
-	dummyHashOnce.Do(func() {
-		dummyHash, _ = HashPassword("dummy-password")
-	})
+	dummyVerifyCount.Add(1)
 	_ = VerifyPassword(password, dummyHash)
+}
+
+// isBcryptHash は bcrypt 形式のハッシュか ('!' などパスワード未設定の値は false)
+func isBcryptHash(hash string) bool {
+	_, err := bcrypt.Cost([]byte(hash))
+	return err == nil
 }

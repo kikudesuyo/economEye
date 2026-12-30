@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { goto, invalidateAll } from '$app/navigation';
-	import { apiRequest } from '$lib/api';
+	import { ApiError, apiRequest } from '$lib/api';
 	import Button from '$lib/components/Button.svelte';
 	import ErrorMessage from '$lib/components/ErrorMessage.svelte';
 	import Input from '$lib/components/Input.svelte';
@@ -25,7 +25,8 @@
 	const submit = async (event: SubmitEvent) => {
 		event.preventDefault();
 		error = '';
-		if (!isValidJanCode(janCode)) {
+		const jan = janCode.trim();
+		if (!isValidJanCode(jan)) {
 			error = 'JANコードが不正です、13桁の数字を入力してください';
 			return;
 		}
@@ -37,11 +38,15 @@
 		try {
 			await apiRequest('/api/items', {
 				method: 'POST',
-				body: { jan_code: janCode, item_name: itemName.trim(), condition }
+				body: { jan_code: jan, item_name: itemName.trim(), condition }
 			});
 			await invalidateAll();
 			await goto(resolve('/items'));
 		} catch (e) {
+			if (e instanceof ApiError && e.code === 'unauthorized') {
+				await goto(resolve('/login'));
+				return;
+			}
 			error = registerItemErrorMessage(e);
 		} finally {
 			busy = false;

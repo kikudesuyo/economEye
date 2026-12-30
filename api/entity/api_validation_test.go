@@ -84,3 +84,75 @@ func TestPatchItemRequestValidate(t *testing.T) {
 		t.Fatal("empty name accepted")
 	}
 }
+
+func TestInputLengthAndNUL(t *testing.T) {
+	longLocal := strings.Repeat("a", 254-len("@b.c"))
+	email254 := longLocal + "@b.c"
+	if len(email254) != 254 {
+		t.Fatalf("len = %d", len(email254))
+	}
+	signup := func(email, pw string) error {
+		r := PostSignupRequest{Email: email, Password: pw}
+		return r.ValidateAndParse()
+	}
+	if err := signup(email254, "abcdef"); err != nil {
+		t.Fatalf("254 chars rejected: %v", err)
+	}
+	for name, err := range map[string]error{
+		"signup メール 255 文字": signup("a"+email254, "abcdef"),
+		"signup メールに NUL":   signup("a\x00@b.c", "abcdef"),
+		"signup パスワードに NUL": signup("a@b.c", "abc\x00def"),
+	} {
+		if !xerror.Is(err, xerror.CodeInvalidInput) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+
+	login := func(email, pw string) error {
+		r := PostLoginRequest{Email: email, Password: pw}
+		return r.ValidateAndParse()
+	}
+	if err := login("nobody", "x"); err != nil {
+		t.Fatalf("login は形式を検証しない: %v", err)
+	}
+	for name, err := range map[string]error{
+		"login メール 255 文字": login("a"+email254, "x"),
+		"login メールに NUL":   login("a\x00@b.c", "x"),
+		"login パスワードに NUL": login("a@b.c", "x\x00"),
+	} {
+		if !xerror.Is(err, xerror.CodeInvalidInput) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+
+	// item_name は rune 数で 200 まで (日本語 200 文字は 600 バイトだが通る)
+	post := func(name string) error {
+		r := PostItemRequest{JanCode: "4901234567894", ItemName: name, Condition: "new"}
+		return r.ValidateAndParse()
+	}
+	patch := func(name string) error {
+		r := PatchItemRequest{ItemName: name}
+		return r.ValidateAndParse()
+	}
+	for name, f := range map[string]func(string) error{"post": post, "patch": patch} {
+		if err := f(strings.Repeat("あ", 200)); err != nil {
+			t.Errorf("%s 200 文字: %v", name, err)
+		}
+		if err := f(" " + strings.Repeat("a", 200) + " "); err != nil {
+			t.Errorf("%s trim 後 200 文字: %v", name, err)
+		}
+		for label, v := range map[string]string{"201 文字": strings.Repeat("あ", 201), "NUL": "a\x00b"} {
+			if err := f(v); !xerror.Is(err, xerror.CodeInvalidInput) {
+				t.Errorf("%s %s: %v", name, label, err)
+			}
+		}
+	}
+	for _, r := range []PostItemRequest{
+		{JanCode: "490123456789\x00", ItemName: "n", Condition: "new"},
+		{JanCode: "4901234567894", ItemName: "n", Condition: "new\x00"},
+	} {
+		if err := r.ValidateAndParse(); !xerror.Is(err, xerror.CodeInvalidInput) {
+			t.Errorf("%+v: %v", r, err)
+		}
+	}
+}

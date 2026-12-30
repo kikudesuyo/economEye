@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -233,4 +234,137 @@ func TestFlowWithDB(t *testing.T) {
 	if got := rec.Result().Cookies(); len(got) != 1 || got[0].MaxAge >= 0 {
 		t.Fatalf("logout cookies = %+v", got)
 	}
+}
+
+func signupCookie(t *testing.T, h http.Handler, email string) *http.Cookie {
+	t.Helper()
+	rec, _ := do(t, h, "POST", "/api/auth/signup", `{"email":"`+email+`","password":"password1"}`, nil)
+	if rec.Code != 201 || len(rec.Result().Cookies()) != 1 {
+		t.Fatalf("signup %s: %d %s", email, rec.Code, rec.Body.String())
+	}
+	return rec.Result().Cookies()[0]
+}
+
+func TestItemsAreScopedToOwner(t *testing.T) {
+	testutil.NewDB(t)
+	t.Setenv("JWT_SECRET", "test-secret-test-secret-test-secret")
+	library.SetYahoo(&testutil.FakeYahoo{Func: testutil.FixedHit(1980)})
+	t.Cleanup(func() { library.SetYahoo(nil) })
+	h := NewRouter()
+
+	alice := signupCookie(t, h, "alice@example.com")
+	bob := signupCookie(t, h, "bob@example.com")
+
+	rec, env := do(t, h, "POST", "/api/items", `{"jan_code":"4901234567894","item_name":"alice の商品","condition":"new"}`, nil, alice)
+	if rec.Code != 201 {
+		t.Fatalf("post: %d %s", rec.Code, rec.Body.String())
+	}
+	var aliceItem struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(env.Data, &aliceItem)
+	rec, _ = do(t, h, "POST", "/api/items", `{"jan_code":"4901234567895","item_name":"bob の商品","condition":"used"}`, nil, bob)
+	if rec.Code != 201 {
+		t.Fatalf("post: %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 一覧に他ユーザーの商品が混ざらない
+	for cookie, want := range map[*http.Cookie][2]string{alice: {"alice の商品", "bob の商品"}, bob: {"bob の商品", "alice の商品"}} {
+		rec, env = do(t, h, "GET", "/api/items", "", nil, cookie)
+		var list []struct {
+			ItemName string `json:"item_name"`
+		}
+		_ = json.Unmarshal(env.DataList, &list)
+		if rec.Code != 200 || len(list) != 1 || list[0].ItemName != want[0] || strings.Contains(string(env.DataList), want[1]) {
+			t.Fatalf("list: %d %s", rec.Code, rec.Body.String())
+		}
+	}
+
+	// 他人の商品の PATCH は 404 で、名前は変わらない
+	rec, env = do(t, h, "PATCH", "/api/items/"+aliceItem.ID, `{"item_name":"乗っ取り"}`, nil, bob)
+	wantError(t, rec, env, 404, "item_not_found")
+	rec, env = do(t, h, "GET", "/api/items", "", nil, alice)
+	if !strings.Contains(string(env.DataList), `"item_name":"alice の商品"`) || strings.Contains(string(env.DataList), "乗っ取り") {
+		t.Fatalf("list after patch: %s", rec.Body.String())
+	}
+	// 本人なら変えられる
+	rec, _ = do(t, h, "PATCH", "/api/items/"+aliceItem.ID, `{"item_name":"改名"}`, nil, alice)
+	if rec.Code != 200 {
+		t.Fatalf("patch own: %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestConcurrentSignupSameEmail(t *testing.T) {
+	testutil.NewDB(t)
+	t.Setenv("JWT_SECRET", "test-secret-test-secret-test-secret")
+	h := NewRouter()
+
+	const n = 8
+	codes := make(chan int, n)
+	errCodes := make(chan string, n)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			req := httptest.NewRequest("POST", "/api/auth/signup", strings.NewReader(`{"email":"race@example.com","password":"password1"}`))
+			req.Header.Set("Content-Type", "application/json")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			var env envelope
+			_ = json.Unmarshal(rec.Body.Bytes(), &env)
+			codes <- rec.Code
+			if env.Error != nil {
+				errCodes <- env.Error.Code
+			}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(codes)
+	close(errCodes)
+
+	got := map[int]int{}
+	for c := range codes {
+		got[c]++
+	}
+	if got[201] != 1 || got[409] != n-1 {
+		t.Fatalf("status counts = %v, want one 201 and %d 409", got, n-1)
+	}
+	for c := range errCodes {
+		if c != "email_taken" {
+			t.Fatalf("error code = %s", c)
+		}
+	}
+}
+
+func TestNULAndLongEmailWithoutDB(t *testing.T) {
+	t.Setenv("JWT_SECRET", "test-secret-test-secret-test-secret")
+	h := NewRouter()
+	longEmail := strings.Repeat("a", 250) + "@b.cd" // 255 文字
+	for _, c := range []struct{ path, body string }{
+		{"/api/auth/signup", `{"email":"a\u0000b@example.com","password":"password1"}`},
+		{"/api/auth/signup", `{"email":"a@example.com","password":"pass\u0000word1"}`},
+		{"/api/auth/signup", `{"email":"` + longEmail + `","password":"password1"}`},
+		{"/api/auth/login", `{"email":"a\u0000b@example.com","password":"password1"}`},
+		{"/api/auth/login", `{"email":"a@example.com","password":"pass\u0000word1"}`},
+		{"/api/auth/login", `{"email":"` + longEmail + `","password":"password1"}`},
+	} {
+		rec, env := do(t, h, "POST", c.path, c.body, nil)
+		wantError(t, rec, env, 400, "invalid_input")
+	}
+
+	tok, _ := service.IssueToken("u", "test-secret-test-secret-test-secret", time.Now())
+	auth := &http.Cookie{Name: service.CookieName, Value: tok}
+	for _, body := range []string{
+		`{"jan_code":"4901234567894","item_name":"a\u0000b","condition":"new"}`,
+		`{"jan_code":"4901234567894","item_name":"` + strings.Repeat("あ", 201) + `","condition":"new"}`,
+	} {
+		rec, env := do(t, h, "POST", "/api/items", body, nil, auth)
+		wantError(t, rec, env, 400, "invalid_input")
+	}
+	rec, env := do(t, h, "PATCH", "/api/items/00000000-0000-0000-0000-000000000000", `{"item_name":"a\u0000b"}`, nil, auth)
+	wantError(t, rec, env, 400, "invalid_input")
 }

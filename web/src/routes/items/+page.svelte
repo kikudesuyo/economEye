@@ -49,7 +49,6 @@
 	<ItemModal
 		item={selected}
 		{date}
-		editable={true}
 		onclose={() => (selectedId = null)}
 		onrenamed={(saved) => (renamed[String(saved.id)] = saved.item_name)}
 	/>
