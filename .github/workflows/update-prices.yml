@@ -1,0 +1,33 @@
+name: Update Prices
+
+# 毎日 00:00 JST に価格更新ジョブ (Cloud Run Job) を実行する。
+# 鍵は使わず WIF で認証する。ジョブが失敗 (終了コード 1) したらこのワークフローも失敗する。
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PROJECT: economeye-d5146
+      REGION: asia-northeast1
+    steps:
+      - name: Authenticate to Google Cloud (WIF)
+        uses: google-github-actions/auth@ba79af03959ebeac9769e648f473a284504d9193 # v2.1.10
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
+      - name: Execute job
+        run: gcloud run jobs execute economeye-update-prices --project "$PROJECT" --region "$REGION" --wait

@@ -1,24 +1,20 @@
-FROM node:22-slim AS build
+# Build stage
+FROM golang:1.23-alpine AS builder
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY tsconfig.json tsconfig.build.json ./
-COPY src ./src
-RUN npm run build
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o main .
 
-FROM node:22-slim AS deps
+# Run stage
+FROM alpine:3.22
+# 最新の OS パッケージを取り込む。ca-certificates は Yahoo API (https) の接続に要る
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
-
-# Cloud Run のサービス (dist/index.js) とジョブ (dist/update-prices.js) で同じイメージを使う
-FROM node:22-slim
-ENV NODE_ENV=production PORT=8080
-WORKDIR /app
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY package.json ./
-COPY db ./db
-USER node
+RUN addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
+COPY --from=builder --chown=10001:10001 /app/main ./main
+USER 10001:10001
 EXPOSE 8080
-CMD ["node", "dist/index.js"]
+# サーバー: ./main (Cloud Run Service)
+# 価格更新: ./main update (Cloud Run Job は --command ./main --args update)
+CMD ["./main"]

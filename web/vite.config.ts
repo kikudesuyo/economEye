@@ -1,10 +1,12 @@
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react-swc";
+import tailwindcss from '@tailwindcss/vite';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vitest/config';
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  resolve: {
-    alias: [{ find: "@", replacement: "/src" }],
-  },
-  plugins: [react()],
+	plugins: [tailwindcss(), sveltekit()],
+	test: {
+		environment: 'node',
+		include: ['src/**/*.{test,spec}.ts'],
+		expect: { requireAssertions: true }
+	}
 });

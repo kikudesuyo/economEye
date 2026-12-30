@@ -1,5 +1,3 @@
-node_modules
-dist
-test
-.env
-*.md
+main
+*_test.go
+.git
