@@ -49,7 +49,9 @@ func InitDB() error {
 
 // OpenDB は gorm で接続して ping する
 func OpenDB(dsn string) (*gorm.DB, error) {
-	gormDB, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
+	// Neon の接続プーラーは実行計画を接続に残すので、列を足すと古い計画が
+	// 失敗する (pg 0A000)。準備済みステートメントを使わない
+	gormDB, err := gorm.Open(postgres.New(postgres.Config{DSN: dsn, PreferSimpleProtocol: true}), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
