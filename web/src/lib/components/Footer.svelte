@@ -1,1 +1,1 @@
-<footer class="mt-4 text-center">kikudesuyo</footer>
+<footer class="py-6 text-center text-xs text-zinc-400">kikudesuyo</footer>

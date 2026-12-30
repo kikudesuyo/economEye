@@ -56,62 +56,38 @@
 
 <svelte:head><title>商品登録 | economEye</title></svelte:head>
 
-<Main class="gap-12">
-	<form class="flex flex-col gap-12" onsubmit={submit} novalidate>
-		<div class="flex justify-center">
-			<div
-				class="mt-4 flex w-full flex-col gap-4 rounded-lg border border-gray-300 bg-neutral-100 p-4 shadow-md md:w-4/5"
-			>
-				<h1 class="text-center text-xl font-bold md:text-3xl">商品登録</h1>
-				<div class="flex flex-col gap-4">
-					<Input
-						type="text"
-						label="JANコード"
-						placeholder="商品のJANコードを入力してください"
-						inputmode="numeric"
-						class="mx-auto w-full flex-col md:w-3/5"
-						bind:value={janCode}
-					/>
-					<Input
-						type="text"
-						label="商品名"
-						placeholder="商品名を入力してください"
-						class="mx-auto w-full flex-col md:w-3/5"
-						bind:value={itemName}
-					/>
-					<fieldset class="mx-auto flex w-full flex-col gap-2 md:w-3/5">
-						<legend class="font-bold">状態</legend>
-						<div class="flex flex-wrap gap-4">
-							{#each conditions as option (option.value)}
-								<label class="flex items-center gap-2">
-									<input
-										type="radio"
-										name="condition"
-										value={option.value}
-										bind:group={condition}
-									/>
-									{option.label}
-								</label>
-							{/each}
-						</div>
-					</fieldset>
-					<div class="mx-auto w-full md:w-3/5">
-						<ErrorMessage message={error} />
-					</div>
-				</div>
+<Main class="max-w-sm gap-6">
+	<h1 class="text-2xl font-bold">商品登録</h1>
+	<form class="flex flex-col gap-4" onsubmit={submit} novalidate>
+		<Input
+			type="text"
+			label="JANコード"
+			placeholder="13桁の数字（本は ISBN）"
+			inputmode="numeric"
+			class="flex-col"
+			bind:value={janCode}
+		/>
+		<Input type="text" label="商品名" class="flex-col" bind:value={itemName} />
+		<fieldset class="flex flex-col gap-1.5">
+			<legend class="mb-1.5 text-sm font-bold text-zinc-600">状態</legend>
+			<div class="flex gap-2">
+				{#each conditions as option (option.value)}
+					<label
+						class="relative flex-1 cursor-pointer rounded-xl bg-white py-2.5 text-center text-sm font-bold ring-1 ring-zinc-200 has-checked:bg-zinc-900 has-checked:text-white"
+					>
+						<input
+							type="radio"
+							name="condition"
+							value={option.value}
+							bind:group={condition}
+							class="absolute inset-0 cursor-pointer opacity-0"
+						/>
+						{option.label}
+					</label>
+				{/each}
 			</div>
-		</div>
-		<div class="flex justify-center">
-			<div class="w-full rounded-lg border border-gray-300 bg-neutral-100 p-4 shadow-md md:w-4/5">
-				<h2 class="mb-4 text-2xl font-bold">JANコードとは</h2>
-				<ul class="flex list-disc flex-col gap-4 pl-4">
-					<li class="text-gray-800">商品につけられた13桁の番号のことです</li>
-					<li class="text-gray-800">登録したい番号が分からない場合はWebサイトで検索してください</li>
-				</ul>
-			</div>
-		</div>
-		<div class="flex justify-center">
-			<Button type="submit" label="登録" disabled={busy} class="w-3/5 md:w-2/5" />
-		</div>
+		</fieldset>
+		<ErrorMessage message={error} />
+		<Button type="submit" label="登録" disabled={busy} />
 	</form>
 </Main>

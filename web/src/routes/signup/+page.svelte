@@ -8,8 +8,6 @@
 	import Main from '$lib/components/Main.svelte';
 	import { signupErrorMessage } from '$lib/messages';
 	import { isValidEmail, isValidPassword } from '$lib/validation';
-	import signupLogo from '$lib/assets/signup.svg';
-	import padlock from '$lib/assets/padlock.svg';
 
 	let email = $state('');
 	let password = $state('');
@@ -51,52 +49,31 @@
 
 <svelte:head><title>新規登録 | economEye</title></svelte:head>
 
-<Main class="mt-8 gap-4 md:gap-8">
-	<div class="flex flex-row items-center justify-center gap-4">
-		<img src={padlock} alt="" class="w-6 md:w-10" />
-		<h1 class="text-center text-xl font-bold md:text-3xl">新規登録</h1>
-	</div>
-	<form class="flex flex-col gap-4 md:gap-8" onsubmit={submit} novalidate>
-		<div class="flex flex-col gap-6">
-			<div class="flex w-full justify-center">
-				<img src={signupLogo} alt="" class="h-auto w-full max-w-md" />
-			</div>
-			<div class="flex justify-center">
-				<div class="w-full md:w-3/5">
-					<div class="rounded-lg border border-gray-300 bg-neutral-100 p-6 shadow-lg">
-						<div class="flex flex-col gap-8 text-left">
-							<Input
-								type="email"
-								label="メールアドレス"
-								placeholder="例) economEye@gmail.com"
-								autocomplete="email"
-								class="flex-col"
-								bind:value={email}
-							/>
-							<Input
-								type="password"
-								label="パスワード(6文字以上)"
-								placeholder="パスワードを入力してください"
-								autocomplete="new-password"
-								class="flex-col"
-								bind:value={password}
-							/>
-							<Input
-								type="password"
-								label="パスワード確認用"
-								placeholder="もう一度パスワードを入力してください"
-								autocomplete="new-password"
-								class="flex-col"
-								bind:value={confirmPassword}
-							/>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-		<div class="mx-auto w-full md:w-3/5">
-			<ErrorMessage message={error} />
-		</div>
-		<Button type="submit" label="登録" disabled={busy} class="mx-auto w-3/5 text-xl" />
+<Main class="max-w-sm justify-center gap-6">
+	<h1 class="text-2xl font-bold">新規登録</h1>
+	<form class="flex flex-col gap-4" onsubmit={submit} novalidate>
+		<Input
+			type="email"
+			label="メールアドレス"
+			autocomplete="email"
+			class="flex-col"
+			bind:value={email}
+		/>
+		<Input
+			type="password"
+			label="パスワード(6文字以上)"
+			autocomplete="new-password"
+			class="flex-col"
+			bind:value={password}
+		/>
+		<Input
+			type="password"
+			label="パスワード確認用"
+			autocomplete="new-password"
+			class="flex-col"
+			bind:value={confirmPassword}
+		/>
+		<ErrorMessage message={error} />
+		<Button type="submit" label="登録" disabled={busy} />
 	</form>
 </Main>

@@ -38,6 +38,7 @@ docs/  この文書
 | GET /api/items | 必要 | - | 200 `data_list: [Item]` (作成順) |
 | POST /api/items | 必要 | `{jan_code, item_name, condition}` | 201 `data: Item` |
 | PATCH /api/items/{id} | 必要 | `{item_name}` | 200 `data: Item` |
+| DELETE /api/items/{id} | 必要 | なし | 200 `data: {id}` (価格と出品も消える) |
 
 `Item` = `{id, jan_code, item_name, condition, image_url, url, prices: [{date: "YYYY/MM/DD", value: number|null}]}` (prices は日付の昇順)。
 

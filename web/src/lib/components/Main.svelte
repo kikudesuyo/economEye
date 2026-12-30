@@ -5,6 +5,6 @@
 	let { children, class: className = '' }: Props = $props();
 </script>
 
-<main class="mx-auto flex w-4/5 flex-1 flex-col {className}">
+<main class="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-5 {className}">
 	{@render children()}
 </main>

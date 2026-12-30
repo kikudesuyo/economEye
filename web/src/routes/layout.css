@@ -2,4 +2,7 @@
 
 body {
 	min-height: 100dvh;
+	background: var(--color-zinc-50);
+	color: var(--color-zinc-900);
+	font-feature-settings: 'palt';
 }

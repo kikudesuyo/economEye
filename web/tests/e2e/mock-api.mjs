@@ -131,6 +131,12 @@ const server = http.createServer(async (req, res) => {
 		item.item_name = String(body.item_name).trim();
 		return send(res, 200, { meta: {}, data: item });
 	}
+	if (req.method === 'DELETE' && patch) {
+		const index = user.items.findIndex((i) => String(i.id) === patch[1]);
+		if (index < 0) return fail(res, 404, 'item_not_found');
+		user.items.splice(index, 1);
+		return send(res, 200, { meta: {}, data: { id: patch[1] } });
+	}
 	return fail(res, 404, 'item_not_found');
 });
 

@@ -131,6 +131,21 @@ func UpdateItemName(ctx context.Context, userID, id string, req *entity.PatchIte
 	return buildItemResponse(db, item)
 }
 
+// DeleteItem は自分の商品を削除する。他人の商品や不正な ID は item_not_found
+func DeleteItem(ctx context.Context, userID, id string) error {
+	if !uuidRe.MatchString(id) {
+		return xerror.ItemNotFoundErr()
+	}
+	rows, err := repository.DeleteItem(library.GetDB(ctx), userID, id)
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return xerror.ItemNotFoundErr()
+	}
+	return nil
+}
+
 func buildItemResponse(db library.IDB, item *entity.Item) (*entity.ItemResponse, error) {
 	list, err := buildItemResponseList(db, []entity.Item{*item})
 	if err != nil {

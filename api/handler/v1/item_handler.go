@@ -66,3 +66,16 @@ func HandlePatchItem(r *http.Request, requestData map[string]interface{}) (handl
 	}
 	return entity.NewObjectResponse(item), nil
 }
+
+// HandleDeleteItem は DELETE /api/items/{id}
+func HandleDeleteItem(r *http.Request, _ map[string]interface{}) (handler.Renderer, error) {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return nil, err
+	}
+	id := chi.URLParam(r, "id")
+	if err := service.DeleteItem(r.Context(), userID, id); err != nil {
+		return nil, err
+	}
+	return entity.NewObjectResponse(map[string]string{"id": id}), nil
+}
