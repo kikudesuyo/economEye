@@ -64,7 +64,4 @@
 		<ErrorMessage message={error} />
 		<Button type="submit" label="ログイン" disabled={busy} />
 	</form>
-	<a href={resolve('/top')} class="text-center text-sm text-zinc-500 underline">
-		ゲストとしてログイン
-	</a>
 </Main>

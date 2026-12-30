@@ -204,18 +204,11 @@ func TestFlowWithDB(t *testing.T) {
 		} `json:"prices"`
 	}
 	_ = json.Unmarshal(env.Data, &item)
-	if item.ID == "" || item.ItemName != "ほげ" || len(item.Prices) != 1 || *item.Prices[0].Value != 1980 || len(item.Prices[0].Date) != 10 {
+	if item.ID == "" || item.ItemName != "ほげ" || len(item.Prices) != 0 || fake.CallCount() != 0 {
 		t.Fatalf("item = %+v", item)
 	}
 	rec, env = do(t, h, "POST", "/api/items", `{"jan_code":"4901234567894","item_name":"x","condition":"new"}`, nil, c)
 	wantError(t, rec, env, 409, "duplicate_item")
-
-	fake.Func = func(string, string) (*library.YahooHit, error) { return nil, nil }
-	rec, env = do(t, h, "POST", "/api/items", `{"jan_code":"4901234567895","item_name":"x","condition":"new"}`, nil, c)
-	wantError(t, rec, env, 404, "item_not_found")
-	if strings.Contains(rec.Body.String(), "yahoo") {
-		t.Fatal("body mentions yahoo")
-	}
 
 	rec, env = do(t, h, "PATCH", "/api/items/"+item.ID, `{"item_name":"改名"}`, nil, c)
 	if rec.Code != 200 || !strings.Contains(string(env.Data), `"item_name":"改名"`) {

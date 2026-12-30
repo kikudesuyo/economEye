@@ -5,26 +5,20 @@
 	import Input from '$lib/components/Input.svelte';
 	import ItemChart from '$lib/components/ItemChart.svelte';
 	import ListingHistory from '$lib/components/ListingHistory.svelte';
-	import PriceDiff from '$lib/components/PriceDiff.svelte';
-	import Segmented from '$lib/components/Segmented.svelte';
 	import { formatYen } from '$lib/format';
-	import { latestBySource, sourceLabel } from '$lib/item/listings';
-	import { formatAverage } from '$lib/item/calcValue';
-	import { getPriceArray, getPriceValueOnDate } from '$lib/item/priceDataFormatter';
+	import { lastCheckedDay, latestBySource, listingDate, sourceLabel } from '$lib/item/listings';
 	import { renameItemErrorMessage } from '$lib/messages';
-	import { isHttpUrl, isValidName } from '$lib/validation';
+	import { isValidName } from '$lib/validation';
 	import type { Item } from '$lib/types';
 
 	type Props = {
 		item: Item;
-		date: string;
-		view?: 'yahoo' | 'other';
 		onclose: () => void;
 		onrenamed?: (item: Item) => void;
 		ondelete?: () => void;
 		onpurchased?: (purchased: boolean) => void;
 	};
-	let { item, date, view = 'yahoo', onclose, onrenamed, ondelete, onpurchased }: Props = $props();
+	let { item, onclose, onrenamed, ondelete, onpurchased }: Props = $props();
 
 	// 商品ごとに作り直されるので、初期値だけを使う
 	// svelte-ignore state_referenced_locally
@@ -33,18 +27,9 @@
 	let confirmingDelete = $state(false);
 	let error = $state('');
 
-	const todayPrice = $derived(getPriceValueOnDate(item, date));
 	const listings = $derived(item.listings ?? []);
 	const sellers = $derived(latestBySource(listings));
-	// 開いた一覧の側を最初に出す。2 つの価格は同じ画面に混ぜない
-	// svelte-ignore state_referenced_locally
-	let side = $state<'yahoo' | 'other'>(view);
-	const sides = [
-		{ id: 'other', label: '中古・他店' },
-		{ id: 'yahoo', label: 'Yahoo' }
-	] as const;
-	const prices = $derived(getPriceArray(item));
-	const averagePrice = $derived(formatAverage(prices));
+	const checked = $derived(lastCheckedDay(item));
 
 	const saveItemName = async () => {
 		error = '';
@@ -136,68 +121,29 @@
 				✕
 			</button>
 		</div>
-		<div class="px-4">
-			<Segmented options={sides} bind:value={side} label="価格の出どころ" />
-		</div>
 		<div class="flex flex-col gap-4 overflow-y-auto p-4">
 			<ErrorMessage message={error} />
-			{#if side === 'yahoo'}
-				{#if item.prices.length === 0}
-					<p class="py-8 text-center text-sm text-zinc-500">Yahoo の価格はありません</p>
-				{:else}
-					<div class="flex items-end justify-between gap-4">
-						<div>
-							<div class="text-xs text-zinc-500">今日は</div>
-							<p class="text-4xl font-bold tabular-nums">
-								{todayPrice === null ? '-' : formatYen(todayPrice)}
-							</p>
-						</div>
-						<div class="text-right">
-							<PriceDiff {prices} price={todayPrice} />
-							<p class="mt-1 text-xs text-zinc-500">
-								普段は {Number.isNaN(averagePrice) ? '-' : formatYen(averagePrice)}
-							</p>
-						</div>
-					</div>
-					<ItemChart prices={item.prices} />
+			<p class="text-xs text-zinc-500">
+				Duet が出品ページを見て記録した価格
+				{checked ? `（最後の確認 ${checked}）` : '（まだ確認していません）'}
+			</p>
+			{#if sellers.length > 0}
+				<ul class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="販売元ごとの最新価格">
+					{#each sellers as s (s.source)}
+						<li class="rounded-xl bg-zinc-50 p-3">
+							<span class="block truncate text-xs font-bold text-zinc-600">
+								{sourceLabel(s.source)}
+							</span>
+							<span class="block text-xl font-bold tabular-nums">{formatYen(s.price)}</span>
+							<span class="block text-[11px] text-zinc-400">{listingDate(s)}</span>
+						</li>
+					{/each}
+				</ul>
+				{#if new Set(listings.map(listingDate)).size > 1}
+					<ItemChart {listings} />
 				{/if}
-				{#if isHttpUrl(item.url)}
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- 外部サイトへのリンク -->
-					<a
-						href={item.url}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="block rounded-xl bg-zinc-900 px-4 py-3 text-center text-sm font-bold text-white hover:bg-zinc-700"
-					>
-						購入
-					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-				{:else}
-					<span
-						role="button"
-						aria-disabled="true"
-						data-testid="buy-disabled"
-						class="block cursor-not-allowed rounded-xl bg-zinc-100 px-4 py-3 text-center text-sm font-bold text-zinc-400"
-					>
-						購入先なし
-					</span>
-				{/if}
-			{:else}
-				{#if sellers.length > 0}
-					<ul class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="販売元ごとの最新価格">
-						{#each sellers as s (s.source)}
-							<li class="rounded-xl bg-zinc-50 p-3">
-								<span class="block truncate text-xs text-zinc-500">{sourceLabel(s.source)}</span>
-								<span class="block text-xl font-bold tabular-nums">{formatYen(s.price)}</span>
-							</li>
-						{/each}
-					</ul>
-					{#if new Set(listings.map((l) => l.observed_at.slice(0, 10))).size > 1}
-						<ItemChart prices={[]} {listings} />
-					{/if}
-				{/if}
-				<ListingHistory {listings} />
 			{/if}
+			<ListingHistory {listings} />
 			{#if onpurchased}
 				<Button
 					label={item.purchased ? '未購入に戻す' : '購入済みにする'}

@@ -46,13 +46,23 @@ export const lowestByDate = (listings: Listing[]): Map<string, number> => {
 	return out;
 };
 
+/** 出品を最後に確認した日 (M/D)。確認の記録が無ければ出品の日付を使う */
+export const lastCheckedDay = (item: {
+	checked_at?: string;
+	listings?: Listing[];
+}): string | null => {
+	const times = [item.checked_at, ...(item.listings ?? []).map((l) => l.observed_at)]
+		.filter((t) => t !== undefined)
+		.map((t) => Date.parse(t));
+	if (times.length === 0) return null;
+	const [, month, day] = today(new Date(Math.max(...times))).split('/');
+	return `${Number(month)}/${Number(day)}`;
+};
+
 export const newestFirst = (listings: Listing[]): Listing[] =>
 	[...listings].sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
 
-/** Yahoo の自動取得をする商品 (サンプルは指定が無いので含める) */
-export const isYahooItem = (item: { track_yahoo?: boolean }): boolean => item.track_yahoo !== false;
-
-/** 中古・他店のタブに出す商品。中古で探している商品は出品が無くても出す */
+/** 中古・他店に出す商品。中古で探している商品は出品が無くても出す */
 export const isOtherItem = (item: {
 	track_yahoo?: boolean;
 	condition?: string;

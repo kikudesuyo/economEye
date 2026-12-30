@@ -55,7 +55,8 @@ func TestPostItemRequestValidate(t *testing.T) {
 		{"改行つき", func(r *PostItemRequest) { r.JanCode = "4901234567894\n" }, true},
 		{"名前が空白だけ", func(r *PostItemRequest) { r.ItemName = " \t " }, true},
 		{"condition 不正", func(r *PostItemRequest) { r.Condition = "refurbished" }, true},
-		{"condition 空", func(r *PostItemRequest) { r.Condition = "" }, true},
+		{"condition 空は used", func(r *PostItemRequest) { r.Condition = "" }, false},
+		{"jan_code 空", func(r *PostItemRequest) { r.JanCode = "" }, false},
 		{"new", func(r *PostItemRequest) { r.Condition = "new" }, false},
 		{"used", func(r *PostItemRequest) { r.Condition = "used" }, false},
 	}

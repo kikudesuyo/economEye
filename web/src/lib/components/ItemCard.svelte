@@ -1,22 +1,18 @@
 <script lang="ts">
-	import PriceDiff from '$lib/components/PriceDiff.svelte';
 	import { formatYen } from '$lib/format';
-	import { latestBySource, sourceLabel } from '$lib/item/listings';
-	import { getPriceArray, getPriceValueOnDate } from '$lib/item/priceDataFormatter';
+	import { lastCheckedDay, latestBySource, sourceLabel } from '$lib/item/listings';
 	import type { Item } from '$lib/types';
 
 	type Props = {
 		item: Item;
-		date: string;
-		view: 'yahoo' | 'other';
 		/** 整理中は選択の切り替えになる */
 		selected?: boolean;
 		onopen: () => void;
 	};
-	let { item, date, view, selected, onopen }: Props = $props();
+	let { item, selected, onopen }: Props = $props();
 
-	const price = $derived(getPriceValueOnDate(item, date));
 	const sellers = $derived(latestBySource(item.listings ?? []));
+	const checked = $derived(lastCheckedDay(item));
 </script>
 
 <button
@@ -49,31 +45,19 @@
 	{/if}
 	<span class="flex min-w-0 flex-1 flex-col gap-1">
 		<span class="line-clamp-2 text-sm font-bold break-words">{item.item_name}</span>
-		{#if view === 'yahoo'}
-			<span><PriceDiff prices={getPriceArray(item)} {price} /></span>
-		{:else if sellers.length > 0}
+		{#if sellers.length > 0}
 			<span class="truncate text-xs text-zinc-500">
 				{sellers.map((s) => sourceLabel(s.source)).join(' / ')}
 			</span>
 		{/if}
+		<span class="text-[11px] text-zinc-400">{checked ? `${checked} 確認` : '未確認'}</span>
 	</span>
 	<span class="shrink-0 text-right">
-		{#if view === 'yahoo'}
-			<span class="block text-lg font-bold tabular-nums">
-				{price === null ? '価格なし' : formatYen(price)}
-			</span>
-		{:else if sellers.length > 0}
-			<span class="block text-[11px] text-zinc-500">最安</span>
+		{#if sellers.length > 0}
+			<span class="block text-[11px] text-zinc-500">最安 {sourceLabel(sellers[0].source)}</span>
 			<span class="block text-lg font-bold tabular-nums">{formatYen(sellers[0].price)}</span>
 		{:else}
-			<span class="block text-xs font-bold text-zinc-500">
-				{item.checked_at ? '出品なし' : '未確認'}
-			</span>
-			{#if item.checked_at}
-				<span class="block text-[11px] text-zinc-400">
-					{Number(item.checked_at.slice(5, 7))}/{Number(item.checked_at.slice(8, 10))} 確認
-				</span>
-			{/if}
+			<span class="block text-xs font-bold text-zinc-500">{checked ? '出品なし' : '価格なし'}</span>
 		{/if}
 	</span>
 </button>

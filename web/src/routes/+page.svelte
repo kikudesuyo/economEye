@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import Main from '$lib/components/Main.svelte';
 
 	const features = [
-		{ title: 'Yahoo', description: '登録した商品の価格を毎日記録' },
-		{ title: '中古・他店', description: 'メルカリなどで見つけた価格とリンクを保存' }
+		{ title: '中古・他店', description: 'メルカリや楽天市場などで確認した価格とリンクを保存' },
+		{ title: '購入済み', description: '買った商品は確認の対象から外す' }
 	];
 </script>
 
@@ -21,5 +20,4 @@
 			</li>
 		{/each}
 	</ul>
-	<a href={resolve('/top')} class="text-sm text-zinc-500 underline">サンプルを見る</a>
 </Main>
