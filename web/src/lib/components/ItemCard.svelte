@@ -1,59 +1,72 @@
 <script lang="ts">
-	import Button from '$lib/components/Button.svelte';
+	import PriceDiff from '$lib/components/PriceDiff.svelte';
+	import { formatYen } from '$lib/format';
 	import { latestBySource, sourceLabel } from '$lib/item/listings';
 	import { getPriceArray, getPriceValueOnDate } from '$lib/item/priceDataFormatter';
-	import { displayPriceDiffMessage } from '$lib/item/priceDiffMessage';
 	import type { Item } from '$lib/types';
 
-	type Props = { item: Item; date: string; view: 'yahoo' | 'other'; onopen: () => void };
-	let { item, date, view, onopen }: Props = $props();
+	type Props = {
+		item: Item;
+		date: string;
+		view: 'yahoo' | 'other';
+		/** 整理中は選択の切り替えになる */
+		selected?: boolean;
+		onopen: () => void;
+	};
+	let { item, date, view, selected, onopen }: Props = $props();
 
 	const price = $derived(getPriceValueOnDate(item, date));
 	const sellers = $derived(latestBySource(item.listings ?? []));
 </script>
 
-<div
-	class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:shadow-md"
+<button
+	type="button"
+	onclick={onopen}
+	aria-label="{item.item_name}{selected === undefined ? 'を開く' : 'を選択'}"
+	aria-pressed={selected}
 	data-testid="item-card"
+	class="flex w-full items-center gap-3 rounded-2xl bg-white p-3 text-left ring-1 ring-zinc-200 transition hover:ring-zinc-400 aria-pressed:bg-rose-50 aria-pressed:ring-2 aria-pressed:ring-rose-500"
 >
-	<div class="flex gap-3">
-		{#if item.image_url}
-			<img src={item.image_url} alt="" class="h-28 w-20 shrink-0 rounded-md object-contain" />
-		{:else}
-			<div
-				class="flex h-28 w-20 shrink-0 items-center justify-center rounded-md bg-stone-100 text-3xl"
-				aria-hidden="true"
-			>
-				📦
-			</div>
-		{/if}
-		<div class="flex min-w-0 flex-col gap-1">
-			<p class="line-clamp-2 font-bold break-words">{item.item_name}</p>
-			{#if view === 'yahoo'}
-				<p class="text-xl font-bold">{price === null ? '価格なし' : `${price}円`}</p>
-				<p class="text-xs text-stone-600">
-					{displayPriceDiffMessage({ prices: getPriceArray(item), price })}
-				</p>
-			{:else if sellers.length > 0}
-				<p class="text-xs text-stone-500">最安 {sourceLabel(sellers[0].source)}</p>
-				<p class="text-xl font-bold">{sellers[0].price}円</p>
-				{#if price !== null}
-					<p class="text-xs text-stone-600">Yahoo!ショッピング {price}円</p>
-				{/if}
-			{:else}
-				<p class="text-xs text-stone-500">記録はまだありません</p>
-			{/if}
-		</div>
-	</div>
-	{#if view === 'other' && sellers.length > 0}
-		<ul class="flex flex-col gap-1 border-t border-stone-100 pt-2 text-sm">
-			{#each sellers.slice(0, 4) as seller (seller.source)}
-				<li class="flex justify-between gap-2">
-					<span class="truncate text-stone-600">{sourceLabel(seller.source)}</span>
-					<span class="font-bold">{seller.price}円</span>
-				</li>
-			{/each}
-		</ul>
+	{#if selected !== undefined}
+		<span
+			class="flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold {selected
+				? 'bg-rose-600 text-white'
+				: 'ring-1 ring-zinc-300'}"
+			aria-hidden="true"
+		>
+			{selected ? '✓' : ''}
+		</span>
 	{/if}
-	<Button label="開く" onclick={onopen} class="mt-auto py-2" aria-label="{item.item_name}を開く" />
-</div>
+	{#if item.image_url}
+		<img src={item.image_url} alt="" class="size-16 shrink-0 rounded-xl object-contain" />
+	{:else}
+		<span
+			class="flex size-16 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-2xl"
+			aria-hidden="true"
+		>
+			📦
+		</span>
+	{/if}
+	<span class="flex min-w-0 flex-1 flex-col gap-1">
+		<span class="line-clamp-2 text-sm font-bold break-words">{item.item_name}</span>
+		{#if view === 'yahoo'}
+			<span><PriceDiff prices={getPriceArray(item)} {price} /></span>
+		{:else if sellers.length > 0}
+			<span class="truncate text-xs text-zinc-500">
+				{sellers.map((s) => sourceLabel(s.source)).join(' / ')}
+			</span>
+		{/if}
+	</span>
+	<span class="shrink-0 text-right">
+		{#if view === 'yahoo'}
+			<span class="block text-lg font-bold tabular-nums">
+				{price === null ? '価格なし' : formatYen(price)}
+			</span>
+		{:else if sellers.length > 0}
+			<span class="block text-[11px] text-zinc-500">最安</span>
+			<span class="block text-lg font-bold tabular-nums">{formatYen(sellers[0].price)}</span>
+		{:else}
+			<span class="block text-xs text-zinc-400">記録なし</span>
+		{/if}
+	</span>
+</button>

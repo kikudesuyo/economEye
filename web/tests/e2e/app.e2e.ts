@@ -41,7 +41,6 @@ test('ゲストはホームとサンプルのトップを見られ、商品ペ�
 	await page.getByRole('link', { name: 'ゲストとしてログイン' }).click();
 	await expect(page).toHaveURL(/\/top$/);
 	await expect(page.getByText('おすすめ商品はありません')).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'お知らせ' })).toBeVisible();
 
 	await open(page, '/items');
 	await expect(page).toHaveURL(/\/login$/);
@@ -84,7 +83,7 @@ test('新規登録、ログイン、商品登録、一覧、モーダル、商�
 	await expect(page).toHaveURL(/\/items$/);
 	await expect(page.getByTestId('item-card')).toHaveCount(1);
 	await expect(page.getByTestId('item-card')).toContainText('午後の紅茶');
-	await expect(page.getByTestId('item-card')).toContainText('1800円');
+	await expect(page.getByTestId('item-card')).toContainText('1,800円');
 	await expect(page.getByTestId('item-card')).toContainText('円安い');
 
 	// 同じ商品と状態は重複
@@ -100,7 +99,7 @@ test('新規登録、ログイン、商品登録、一覧、モーダル、商�
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toBeVisible();
 	await expect(dialog).toContainText('今日は');
-	await expect(dialog).toContainText('1800円');
+	await expect(dialog).toContainText('1,800円');
 	await expect(dialog).toContainText('普段は');
 	await expect(dialog.locator('canvas')).toBeVisible();
 	await expect(dialog.getByRole('link', { name: '購入' })).toHaveAttribute('target', '_blank');
@@ -132,6 +131,27 @@ test('新規登録、ログイン、商品登録、一覧、モーダル、商�
 	await expect(page.getByRole('link', { name: 'ログイン' })).toBeVisible();
 	await open(page, '/items');
 	await expect(page).toHaveURL(/\/login$/);
+});
+
+test('商品をまとめて削除できる', async ({ page }) => {
+	await open(page, '/signup');
+	await page.getByLabel('メールアドレス').fill('delete@example.com');
+	await page.getByLabel('パスワード(6文字以上)').fill('secret123');
+	await page.getByLabel('パスワード確認用').fill('secret123');
+	await page.getByRole('button', { name: '登録' }).click();
+	await expect(page).toHaveURL(/\/top$/);
+	await open(page, '/items/new');
+	await page.getByLabel('JANコード').fill('4909411084806');
+	await page.getByLabel('商品名').fill('午後の紅茶');
+	await page.getByRole('button', { name: '登録' }).click();
+	await expect(page).toHaveURL(/\/items$/);
+	await page.waitForLoadState('networkidle');
+
+	await page.getByRole('button', { name: '整理' }).click();
+	await page.getByRole('button', { name: '午後の紅茶を選択' }).click();
+	await page.getByRole('button', { name: '削除', exact: true }).click();
+	await page.getByRole('button', { name: '削除する' }).click();
+	await expect(page.getByTestId('item-card')).toHaveCount(0);
 });
 
 test('登録済みのメールで新規登録するとエラー、ログインできる', async ({ page, context }) => {

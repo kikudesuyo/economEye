@@ -6,7 +6,7 @@
 
 <a
 	href={resolve(href)}
-	class="block rounded-2xl bg-slate-300 px-4 py-3 text-center font-bold hover:bg-gray-400 {className}"
+	class="block rounded-xl bg-zinc-900 px-4 py-3 text-center text-sm font-bold text-white transition hover:bg-zinc-700 {className}"
 >
 	{label}
 </a>

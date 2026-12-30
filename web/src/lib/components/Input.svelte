@@ -11,14 +11,14 @@
 	const inputId = $derived(id ?? fallbackId);
 </script>
 
-<div class="flex gap-4 {className}">
+<div class="flex gap-1.5 {className}">
 	{#if label}
-		<label for={inputId} class="font-bold">{label}</label>
+		<label for={inputId} class="text-sm font-bold text-zinc-600">{label}</label>
 	{/if}
 	<input
 		id={inputId}
 		bind:value
-		class="w-full flex-auto appearance-none rounded-md border-2 border-stone-300 bg-white p-2 leading-tight text-gray-700 outline-none focus:border-stone-400 focus:shadow-md md:p-4"
+		class="w-full flex-auto appearance-none rounded-xl bg-white px-3 py-3 text-base ring-1 ring-zinc-200 outline-none focus:ring-2 focus:ring-zinc-900"
 		{...rest}
 	/>
 </div>

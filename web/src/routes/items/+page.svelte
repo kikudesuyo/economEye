@@ -1,14 +1,16 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ItemCard from '$lib/components/ItemCard.svelte';
+	import { apiRequest } from '$lib/api';
+	import Button from '$lib/components/Button.svelte';
 	import ItemModal from '$lib/components/ItemModal.svelte';
 	import { isOtherItem, isYahooItem } from '$lib/item/listings';
 	import ErrorMessage from '$lib/components/ErrorMessage.svelte';
-	import LinkButton from '$lib/components/LinkButton.svelte';
+	import Segmented from '$lib/components/Segmented.svelte';
 	import Main from '$lib/components/Main.svelte';
 	import { today } from '$lib/timeUtils';
 	import type { Item } from '$lib/types';
-	import plus from '$lib/assets/plus.svg';
 
 	let { data } = $props();
 
@@ -25,56 +27,113 @@
 	let tab = $state<'yahoo' | 'other'>('yahoo');
 	const tabs = [
 		{ id: 'yahoo', label: 'Yahoo' },
-		{ id: 'other', label: 'ほかの販売元' }
+		{ id: 'other', label: '中古・他店' }
 	] as const;
 	const shown = $derived(items.filter(tab === 'yahoo' ? isYahooItem : isOtherItem));
+
+	// 整理: まとめて選んで削除する
+	let organizing = $state(false);
+	let chosen = $state<Item['id'][]>([]);
+	let confirming = $state(false);
+	let deleting = $state(false);
+	let deleteFailed = $state(false);
+
+	const stopOrganizing = () => {
+		organizing = false;
+		chosen = [];
+		confirming = false;
+	};
+	const toggle = (id: Item['id']) => {
+		chosen = chosen.includes(id) ? chosen.filter((c) => c !== id) : [...chosen, id];
+		confirming = false;
+	};
+	const remove = async (ids: Item['id'][]) => {
+		deleting = true;
+		deleteFailed = false;
+		try {
+			for (const id of ids) {
+				await apiRequest(`/api/items/${encodeURIComponent(String(id))}`, { method: 'DELETE' });
+			}
+			stopOrganizing();
+			selectedId = null;
+		} catch {
+			deleteFailed = true;
+		} finally {
+			await invalidateAll();
+			chosen = chosen.filter((id) => items.some((i) => i.id === id));
+			deleting = false;
+		}
+	};
 </script>
 
 <svelte:head><title>商品一覧 | economEye</title></svelte:head>
 
-<Main class="my-8 gap-8">
+<Main class="gap-4">
 	{#if data.failed}
 		<ErrorMessage message="商品の取得に失敗しました、時間をおいてもう一度お試しください" />
 	{/if}
-	<div class="flex gap-2">
-		{#each tabs as t (t.id)}
+	{#if deleteFailed}
+		<ErrorMessage message="削除に失敗しました、時間をおいてもう一度お試しください" />
+	{/if}
+	<Segmented options={tabs} bind:value={tab} label="価格の出どころ" />
+	<div class="flex items-center justify-between text-sm">
+		<span class="text-zinc-500">{shown.length}件</span>
+		{#if items.length > 0}
 			<button
 				type="button"
-				aria-pressed={tab === t.id}
-				onclick={() => (tab = t.id)}
-				class="flex-1 rounded-full border border-stone-300 px-3 py-2 text-sm font-bold aria-pressed:bg-stone-800 aria-pressed:text-white"
+				class="font-bold text-zinc-600 underline"
+				onclick={() => (organizing ? stopOrganizing() : (organizing = true))}
 			>
-				{t.label}
+				{organizing ? '完了' : '整理'}
 			</button>
-		{/each}
-	</div>
-	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-		{#each shown as item (item.id)}
-			<ItemCard {item} {date} view={tab} onopen={() => (selectedId = item.id)} />
-		{/each}
-		{#if tab === 'other'}
-			{#if shown.length === 0}
-				<p class="text-sm text-stone-500">記録はまだありません</p>
-			{/if}
-		{:else}
-			<a
-				href={resolve('/items/new')}
-				class="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 p-3 hover:bg-stone-100"
-			>
-				<div class="flex flex-col items-center gap-1">
-					<img width="50" height="50" src={plus} alt="" />
-					<p class="max-w-full truncate font-bold">商品登録</p>
-				</div>
-			</a>
 		{/if}
 	</div>
-	<LinkButton label="トップページに戻る" href="/top" class="mx-auto w-3/5" />
+	<div class="flex flex-col gap-2">
+		{#each shown as item (item.id)}
+			<ItemCard
+				{item}
+				{date}
+				view={tab}
+				selected={organizing ? chosen.includes(item.id) : undefined}
+				onopen={() => (organizing ? toggle(item.id) : (selectedId = item.id))}
+			/>
+		{/each}
+		{#if shown.length === 0}
+			<p class="py-10 text-center text-sm text-zinc-500">
+				{tab === 'yahoo' ? '商品が登録されていません' : '記録はまだありません'}
+			</p>
+		{/if}
+	</div>
+	{#if tab === 'yahoo' && !organizing}
+		<a
+			href={resolve('/items/new')}
+			class="rounded-2xl border border-dashed border-zinc-300 py-4 text-center text-sm font-bold text-zinc-600 hover:bg-white"
+		>
+			＋ 商品登録
+		</a>
+	{/if}
+	{#if organizing && chosen.length > 0}
+		<div
+			class="sticky bottom-3 flex items-center gap-2 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-zinc-200"
+		>
+			{#if confirming}
+				<p class="flex-1 text-sm font-bold">価格の記録も消えて、元に戻せません</p>
+				<Button label="やめる" variant="secondary" onclick={() => (confirming = false)} />
+				<Button label="削除する" disabled={deleting} onclick={() => remove(chosen)} />
+			{:else}
+				<p class="flex-1 text-sm font-bold">{chosen.length}件を選択中</p>
+				<Button label="削除" onclick={() => (confirming = true)} />
+			{/if}
+		</div>
+	{/if}
 </Main>
 
 {#if selected}
 	<ItemModal
 		item={selected}
+		view={tab}
 		{date}
+		ondelete={() => remove([selected.id])}
 		onclose={() => (selectedId = null)}
 		onrenamed={(saved) => (renamed[String(saved.id)] = saved.item_name)}
 	/>

@@ -14,35 +14,35 @@
 </script>
 
 <header
-	class="sticky top-0 z-10 flex h-16 items-center justify-between border-b-2 border-slate-300 bg-white p-3 shadow-md"
+	class="sticky top-0 z-10 border-b border-zinc-200/70 bg-white/90 backdrop-blur supports-backdrop-filter:bg-white/75"
 >
-	<a
-		href={user ? resolve('/top') : resolve('/')}
-		class="flex flex-col justify-center text-xl font-bold"
-	>
-		economEye👀
-	</a>
+	<div class="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
+		<a href={user ? resolve('/top') : resolve('/')} class="text-lg font-bold tracking-tight">
+			economEye👀
+		</a>
 
-	<div class="flex items-center gap-2">
-		{#if user}
-			<Button
-				label="ログアウト"
-				onclick={logout}
-				class="px-3 py-1 text-sm sm:px-4 sm:py-3 sm:text-base"
-			/>
-		{:else}
-			<a
-				href={resolve('/login')}
-				class="flex items-center rounded-2xl bg-slate-300 px-3 py-2 text-sm font-bold hover:bg-gray-400 sm:px-4 sm:text-base"
-			>
-				ログイン
-			</a>
-			<a
-				href={resolve('/signup')}
-				class="flex items-center rounded-2xl bg-slate-300 px-3 py-2 text-sm font-bold hover:bg-gray-400 sm:px-4 sm:text-base"
-			>
-				新規登録
-			</a>
-		{/if}
+		<div class="flex items-center gap-2">
+			{#if user}
+				<Button
+					label="ログアウト"
+					variant="secondary"
+					onclick={logout}
+					class="px-3 py-1.5 text-xs"
+				/>
+			{:else}
+				<a
+					href={resolve('/login')}
+					class="rounded-xl px-3 py-1.5 text-xs font-bold text-zinc-700 ring-1 ring-zinc-200 hover:bg-zinc-100"
+				>
+					ログイン
+				</a>
+				<a
+					href={resolve('/signup')}
+					class="rounded-xl bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-700"
+				>
+					新規登録
+				</a>
+			{/if}
+		</div>
 	</div>
 </header>

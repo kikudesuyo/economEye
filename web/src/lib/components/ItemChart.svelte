@@ -1,7 +1,5 @@
 <script lang="ts">
 	import {
-		BarController,
-		BarElement,
 		CategoryScale,
 		Chart,
 		Legend,
@@ -18,8 +16,6 @@
 	import type { Listing, Price } from '$lib/types';
 
 	Chart.register(
-		BarController,
-		BarElement,
 		CategoryScale,
 		Legend,
 		LinearScale,
@@ -30,7 +26,18 @@
 	);
 
 	let { prices, listings = [] }: { prices: Price[]; listings?: Listing[] } = $props();
-	const COLORS = ['#e11d48', '#7c3aed', '#ea580c', '#2563eb', '#65a30d', '#a16207'];
+	// 色は販売元に固定する (出品のある販売元が増減しても変わらない)
+	const COLORS: Record<string, string> = {
+		mercari: '#257de0',
+		bookoff: '#f47230',
+		rakuten: '#00b894',
+		amazon: '#f2a600',
+		rakuma: '#ee7fac',
+		yahoo_auction: '#008a17',
+		yahoo_fleamarket: '#6a4ce2',
+		surugaya: '#ec4647'
+	};
+	const colorOf = (source: string) => COLORS[source] ?? '#71717a';
 	let canvas: HTMLCanvasElement;
 
 	$effect(() => {
@@ -59,25 +66,34 @@
 									pointRadius: 0
 								},
 								{
-									type: 'bar' as const,
-									label: 'Yahoo!ショッピング',
+									type: 'line' as const,
+									label: 'Yahoo',
 									data: dates.map((date) => yahoo.get(date) ?? null),
-									backgroundColor: 'rgba(32, 178, 170, 1)'
+									borderColor: '#257de0',
+									backgroundColor: '#257de0',
+									borderWidth: 2,
+									pointRadius: values.length > 30 ? 0 : 3,
+									pointHitRadius: 12
 								}
 							]),
 					...sources.map((source, i) => ({
 						type: 'line' as const,
 						label: sourceLabel(source),
 						data: dates.map((date) => bySource[i].get(date) ?? null),
-						borderColor: COLORS[i % COLORS.length],
-						backgroundColor: COLORS[i % COLORS.length],
+						borderColor: colorOf(source),
+						backgroundColor: colorOf(source),
 						spanGaps: true,
 						pointRadius: 3
 					}))
 				]
 			},
 			options: {
-				plugins: { legend: { position: 'bottom' } },
+				plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10 } } },
+				interaction: { mode: 'index', intersect: false },
+				scales: {
+					x: { grid: { display: false }, ticks: { maxTicksLimit: 6, maxRotation: 0 } },
+					y: { grid: { color: '#f4f4f5' }, border: { display: false } }
+				},
 				responsive: true
 			}
 		});
@@ -86,7 +102,7 @@
 </script>
 
 <div class="flex w-full justify-center">
-	<div class="w-full sm:w-2/3">
+	<div class="w-full">
 		<div role="img" aria-label="価格推移のグラフ">
 			<canvas bind:this={canvas}></canvas>
 		</div>

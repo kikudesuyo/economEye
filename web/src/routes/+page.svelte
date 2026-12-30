@@ -1,43 +1,25 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Main from '$lib/components/Main.svelte';
-	import arrow from '$lib/assets/arrow.svg';
-	import graphLogo from '$lib/assets/graph_creating.svg';
 
-	const steps = [
-		{ title: 'アカウント作成', description: '' },
-		{ title: '商品登録', description: '欲しい商品のJANコードを入力しましょう' },
-		{ title: '商品一覧の確認', description: '登録した商品の価格を確認しましょう' }
+	const features = [
+		{ title: 'Yahoo', description: '登録した商品の価格を毎日記録' },
+		{ title: '中古・他店', description: 'メルカリなどで見つけた価格とリンクを保存' }
 	];
 </script>
 
-<Main class="items-center gap-8 pt-4">
-	<div class="flex flex-col">
-		<div class="flex flex-col items-center gap-2">
-			<h1 class="text-4xl font-bold sm:text-5xl md:text-6xl">economEye👀</h1>
-			<p class="text-lg sm:text-xl md:text-2xl">あなたの生活を豊かに</p>
-			<p class="text-lg sm:text-xl md:text-2xl">商品の買い時がわかります</p>
-		</div>
-		<div class="flex flex-col gap-8">
-			<div class="container mx-auto p-4">
-				<img class="mx-auto w-4/6 md:w-3/5" src={graphLogo} alt="" />
-			</div>
-			<div class="flex w-full flex-col flex-nowrap justify-center gap-2 md:flex-row md:gap-8">
-				{#each steps as step, index (step.title)}
-					{#if index > 0}
-						<div class="flex items-center justify-center">
-							<img src={arrow} alt="" class="size-12 rotate-90 sm:size-24 md:size-32 md:rotate-0" />
-						</div>
-					{/if}
-					<div class="flex w-full flex-col items-center md:w-1/3">
-						<div class="size-full rounded-lg bg-white p-4 shadow-xl">
-							<div class="my-4 flex items-center">
-								<h2 class="text-2xl font-bold">Step {index + 1}: {step.title}</h2>
-							</div>
-							<p class="text-sm font-bold text-gray-700">{step.description}</p>
-						</div>
-					</div>
-				{/each}
-			</div>
-		</div>
+<Main class="items-center justify-center gap-8 text-center">
+	<div class="flex flex-col gap-2">
+		<h1 class="text-4xl font-bold tracking-tight">economEye👀</h1>
+		<p class="text-zinc-500">価格の記録</p>
 	</div>
+	<ul class="flex w-full max-w-sm flex-col gap-2 text-left">
+		{#each features as feature (feature.title)}
+			<li class="rounded-2xl bg-white p-4 ring-1 ring-zinc-200">
+				<p class="font-bold">{feature.title}</p>
+				<p class="text-sm text-zinc-500">{feature.description}</p>
+			</li>
+		{/each}
+	</ul>
+	<a href={resolve('/top')} class="text-sm text-zinc-500 underline">サンプルを見る</a>
 </Main>

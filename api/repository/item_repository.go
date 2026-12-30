@@ -65,3 +65,9 @@ func FetchItemListWithoutPrice(db library.IDB, date time.Time) ([]entity.Item, e
 		Order("created_at, id").Find(&items).Error
 	return items, handleDatabaseError(err)
 }
+
+// DeleteItem は自分の商品を消し、消した行数を返す。価格と出品は外部キーで一緒に消える
+func DeleteItem(db library.IDB, userID, id string) (int64, error) {
+	res := library.NewSession(db).Where("id = ? AND user_id = ?", id, userID).Delete(&entity.Item{})
+	return res.RowsAffected, handleDatabaseError(res.Error)
+}
