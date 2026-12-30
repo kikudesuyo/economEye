@@ -12,11 +12,13 @@ import (
 	"gorm.io/gorm"
 )
 
+func ptr(s string) *string { return &s }
+
 func seedItems(t *testing.T, db *gorm.DB, uid string, n int) []entity.Item {
 	t.Helper()
 	items := make([]entity.Item, n)
 	for i := range items {
-		items[i] = entity.Item{UserID: uid, JanCode: jan(i + 1), ItemName: "n", Condition: "new", URL: "old-url"}
+		items[i] = entity.Item{UserID: uid, JanCode: ptr(jan(i + 1)), ItemName: "n", Condition: "new", URL: "old-url"}
 		if err := db.Create(&items[i]).Error; err != nil {
 			t.Fatal(err)
 		}
@@ -63,7 +65,7 @@ func TestUpdateAllPricesIdempotent(t *testing.T) {
 		}
 		var got entity.Item
 		db.Take(&got, "id = ?", it.ID)
-		if got.URL != "https://example.test/item/"+it.JanCode {
+		if got.URL != "https://example.test/item/"+*it.JanCode {
 			t.Fatalf("url = %q", got.URL)
 		}
 	}
@@ -83,8 +85,8 @@ func TestUpdateAllPricesPartialFailure(t *testing.T) {
 	db, fake := setup(t)
 	uid := newUser(t, db, "a@example.com")
 	items := seedItems(t, db, uid, 4)
-	failJan := items[1].JanCode
-	noHitJan := items[2].JanCode
+	failJan := *items[1].JanCode
+	noHitJan := *items[2].JanCode
 	fake.Func = func(janCode, cond string) (*library.YahooHit, error) {
 		switch janCode {
 		case failJan:

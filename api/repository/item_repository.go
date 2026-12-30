@@ -60,7 +60,7 @@ func UpdateItemURL(db library.IDB, id, url string) error {
 func FetchItemListWithoutPrice(db library.IDB, date time.Time) ([]entity.Item, error) {
 	var items []entity.Item
 	err := library.NewSession(db).
-		Where("NOT EXISTS (SELECT 1 FROM item_prices p WHERE p.item_id = items.id AND p.price_date = ?)", date).
+		Where("jan_code IS NOT NULL AND NOT EXISTS (SELECT 1 FROM item_prices p WHERE p.item_id = items.id AND p.price_date = ?)", date).
 		Order("created_at, id").Find(&items).Error
 	return items, handleDatabaseError(err)
 }

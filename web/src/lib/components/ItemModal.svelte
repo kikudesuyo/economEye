@@ -4,13 +4,13 @@
 	import ErrorMessage from '$lib/components/ErrorMessage.svelte';
 	import Input from '$lib/components/Input.svelte';
 	import ItemChart from '$lib/components/ItemChart.svelte';
+	import ListingHistory from '$lib/components/ListingHistory.svelte';
 	import { formatAverage } from '$lib/item/calcValue';
 	import { getPriceArray, getPriceValueOnDate } from '$lib/item/priceDataFormatter';
 	import { displayPriceDiffMessage } from '$lib/item/priceDiffMessage';
 	import { renameItemErrorMessage } from '$lib/messages';
 	import { isHttpUrl, isValidName } from '$lib/validation';
 	import type { Item } from '$lib/types';
-	import red from '$lib/assets/red.svg';
 
 	type Props = {
 		item: Item;
@@ -84,12 +84,10 @@
 	>
 		<div class="flex flex-col gap-4">
 			<div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-stone-300">
-				<img src={item.image_url} class="size-28" alt="" />
+				{#if item.image_url}
+					<img src={item.image_url} class="size-28 object-contain" alt="" />
+				{/if}
 				<div class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-none">
-					<div class="flex items-center justify-end gap-1">
-						<img class="size-6" src={red} alt="" />
-						<p>タグ</p>
-					</div>
 					{#if canEdit}
 						<div class="flex flex-col gap-2 sm:flex-row">
 							<Input
@@ -118,24 +116,27 @@
 				</div>
 			</div>
 			<ErrorMessage message={error} />
-			<div class="flex flex-1 flex-col items-center justify-around gap-2">
-				<div class="flex items-end gap-8">
-					<div>
-						<div>今日は</div>
-						<p class="text-3xl sm:text-5xl">{todayPrice === null ? '-' : `${todayPrice}円`}</p>
+			{#if item.prices.length > 0}
+				<div class="flex flex-1 flex-col items-center justify-around gap-2">
+					<div class="flex items-end gap-8">
+						<div>
+							<div>今日は</div>
+							<p class="text-3xl sm:text-5xl">{todayPrice === null ? '-' : `${todayPrice}円`}</p>
+						</div>
+						<div>
+							<div>普段は</div>
+							<p class="text-2xl sm:text-4xl">
+								{Number.isNaN(averagePrice) ? '-' : `${averagePrice}円`}
+							</p>
+						</div>
 					</div>
-					<div>
-						<div>普段は</div>
-						<p class="text-2xl sm:text-4xl">
-							{Number.isNaN(averagePrice) ? '-' : `${averagePrice}円`}
-						</p>
+					<div class="text-xl sm:text-3xl">
+						{displayPriceDiffMessage({ prices, price: todayPrice })}
 					</div>
 				</div>
-				<div class="text-xl sm:text-3xl">
-					{displayPriceDiffMessage({ prices, price: todayPrice })}
-				</div>
-			</div>
-			<ItemChart prices={item.prices} />
+			{/if}
+			<ItemChart prices={item.prices} listings={item.listings ?? []} />
+			<ListingHistory listings={item.listings ?? []} />
 		</div>
 		<div class="flex flex-row justify-around">
 			<Button class="w-2/5" label="閉じる" onclick={onclose} />

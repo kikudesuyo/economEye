@@ -4,6 +4,14 @@ export type ItemPriceValue = number | null;
 
 export type Price = { date: string; value: ItemPriceValue };
 
+export type Listing = {
+	source: string;
+	price: number;
+	url: string;
+	title: string;
+	observed_at: string;
+};
+
 export type Item = {
 	id: number | string;
 	jan_code: string;
@@ -12,6 +20,7 @@ export type Item = {
 	image_url: string;
 	url: string;
 	prices: Price[];
+	listings?: Listing[];
 };
 
 export type User = { email: string };

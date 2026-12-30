@@ -28,13 +28,13 @@
 	{#if data.failed}
 		<ErrorMessage message="商品の取得に失敗しました、時間をおいてもう一度お試しください" />
 	{/if}
-	<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		{#each items as item (item.id)}
 			<ItemCard {item} {date} onopen={() => (selectedId = item.id)} />
 		{/each}
 		<a
 			href={resolve('/items/new')}
-			class="flex flex-col items-center justify-center gap-2 rounded-md border-2 border-gray-300 p-3 hover:bg-gray-200"
+			class="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 p-3 hover:bg-stone-100"
 		>
 			<div class="flex flex-col items-center gap-1">
 				<img width="50" height="50" src={plus} alt="" />

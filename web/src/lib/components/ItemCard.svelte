@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '$lib/components/Button.svelte';
+	import { latestBySource, sourceLabel } from '$lib/item/listings';
 	import { getPriceArray, getPriceValueOnDate } from '$lib/item/priceDataFormatter';
 	import { displayPriceDiffMessage } from '$lib/item/priceDiffMessage';
 	import type { Item } from '$lib/types';
@@ -8,19 +9,47 @@
 	let { item, date, onopen }: Props = $props();
 
 	const price = $derived(getPriceValueOnDate(item, date));
+	const sellers = $derived(latestBySource(item.listings ?? []).slice(0, 3));
 </script>
 
 <div
-	class="flex flex-col items-center justify-between gap-2 rounded-md border-2 border-gray-300 p-3 hover:bg-gray-200"
+	class="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm transition hover:shadow-md"
 	data-testid="item-card"
 >
-	<img src={item.image_url} alt="" class="w-3/5" />
-	<div class="flex max-w-full flex-col items-center gap-1">
-		<p class="max-w-full truncate font-bold">{item.item_name}</p>
-		<p class="max-w-full truncate">{price === null ? '価格なし' : `${price}円`}</p>
-		<div class="text-center text-xs sm:text-sm">
-			{displayPriceDiffMessage({ prices: getPriceArray(item), price })}
+	<div class="flex gap-3">
+		{#if item.image_url}
+			<img src={item.image_url} alt="" class="h-28 w-20 shrink-0 rounded-md object-contain" />
+		{:else}
+			<div
+				class="flex h-28 w-20 shrink-0 items-center justify-center rounded-md bg-stone-100 text-3xl"
+				aria-hidden="true"
+			>
+				📘
+			</div>
+		{/if}
+		<div class="flex min-w-0 flex-col gap-1">
+			<p class="line-clamp-2 font-bold break-words">{item.item_name}</p>
+			{#if item.prices.length === 0 && sellers.length > 0}
+				<p class="text-xs text-stone-500">最安 {sourceLabel(sellers[0].source)}</p>
+				<p class="text-xl font-bold">{sellers[0].price}円</p>
+			{:else}
+				<p class="text-xs text-stone-500">Yahoo!ショッピング</p>
+				<p class="text-xl font-bold">{price === null ? '価格なし' : `${price}円`}</p>
+				<p class="text-xs text-stone-600">
+					{displayPriceDiffMessage({ prices: getPriceArray(item), price })}
+				</p>
+			{/if}
 		</div>
 	</div>
-	<Button label="開く" onclick={onopen} class="w-3/5 py-1" aria-label="{item.item_name}を開く" />
+	{#if sellers.length > 0}
+		<ul class="flex flex-col gap-1 border-t border-stone-100 pt-2 text-sm">
+			{#each sellers as seller (seller.source)}
+				<li class="flex justify-between gap-2">
+					<span class="truncate text-stone-600">{sourceLabel(seller.source)}</span>
+					<span class="font-bold">{seller.price}円</span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	<Button label="開く" onclick={onopen} class="mt-auto py-2" aria-label="{item.item_name}を開く" />
 </div>

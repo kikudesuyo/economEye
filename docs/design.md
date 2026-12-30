@@ -13,7 +13,7 @@ docs/  この文書
 ```
 
 - API は 1 つのバイナリ。`./main` は HTTP サーバー、`./main update` は価格更新 (Cloud Run Job で実行)。同じイメージを使う
-- 環境変数は DATABASE_URL、JWT_SECRET、YAHOO_CLIENT_ID の 3 つだけ (Secret Manager から Cloud Run に注入)。ジョブは JWT_SECRET を使わない。PORT は Cloud Run が入れる (既定 8080)
+- 環境変数は DATABASE_URL、JWT_SECRET、YAHOO_CLIENT_ID、MCP_TOKEN、MCP_USER_EMAIL (Secret Manager から Cloud Run に注入)。ジョブは DATABASE_URL と YAHOO_CLIENT_ID だけを使う。PORT は Cloud Run が入れる (既定 8080)
 - 画面と API は同じドメイン `economeye.kikudesuyo.dev`。画面の Worker が `/api/*` を Cloud Run へ中継する (SvelteKit の hooks)。API の URL は web のコード内の定数 1 箇所だけに持ち、環境変数と CORS は使わない
 
 ## スキーマ
@@ -68,6 +68,15 @@ BLUEPRINT の `A-`/`C-`/`E-` コードは `error.code` に使わず、上の文�
 - 今日 (JST) の item_prices が無い商品を作成順に処理。何度実行しても同じ日の行は増えない
 - Yahoo は 1 秒 1 リクエストまでなので 1.1 秒あける。該当なしは price NULL にして items.url を空にする。該当ありは items.url も更新する
 - 1 件の失敗で止めない。失敗が 1 件でもあれば最後に終了コード 1 (ログに商品 ID だけ出す。機密値と URL は出さない)
+
+## MCP (`/api/mcp`)
+
+AI クライアント (Claude のカスタムコネクタ) 向けの Streamable HTTP。`Authorization: Bearer <MCP_TOKEN>` で認証し、MCP_USER_EMAIL のユーザーとして扱う。MCP_TOKEN が 32 バイト未満か未設定なら 404。
+- ツールは list_books、add_book、record_listings だけ。削除と変更はできない
+- add_book は ISBN が無くても、Yahoo に商品が無くても登録できる (items.jan_code は NULL 可。NULL の本は価格更新の対象外)
+- 出品は `listings` (販売元、価格、https の URL、タイトル、確認日時)。販売元は `^[a-z0-9_]{1,30}$`
+- このサーバーからメルカリなどを巡回しない。価格はクライアントが書き込む
+- `Item` は `listings: [{source, price, url, title, observed_at}]` (確認日時の昇順) を含む
 
 ## 画面 (SvelteKit)
 

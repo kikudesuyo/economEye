@@ -7,6 +7,7 @@ import (
 	"github.com/kikudesuyo/economEye/api/entity"
 	"github.com/kikudesuyo/economEye/api/handler"
 	v1 "github.com/kikudesuyo/economEye/api/handler/v1"
+	"github.com/kikudesuyo/economEye/api/mcpserver"
 	"github.com/kikudesuyo/economEye/api/middleware"
 	"github.com/kikudesuyo/economEye/api/xerror"
 )
@@ -31,6 +32,7 @@ func NewRouter() http.Handler {
 
 	r.Route("/api", func(r chi.Router) {
 		r.Get("/health", handleFunc(v1.HandleHealth))
+		r.With(middleware.RequireMCPToken).Handle("/mcp", mcpserver.NewHandler())
 
 		r.Route("/auth", func(r chi.Router) {
 			r.Post("/signup", handleFunc(v1.HandleSignup))

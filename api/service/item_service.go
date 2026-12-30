@@ -57,7 +57,7 @@ func CreateItem(ctx context.Context, userID string, req *entity.PostItemRequest)
 	}
 	item := &entity.Item{
 		UserID:    userID,
-		JanCode:   req.JanCode,
+		JanCode:   &req.JanCode,
 		ItemName:  req.ItemName,
 		Condition: req.Condition,
 		ImageURL:  hit.ImageURL,
@@ -154,15 +154,34 @@ func buildItemResponseList(db library.IDB, items []entity.Item) ([]entity.ItemRe
 			Value: p.Price,
 		})
 	}
+	listings, err := repository.FetchListingListByItemIDs(db, ids)
+	if err != nil {
+		return nil, err
+	}
+	listingsByItem := make(map[string][]entity.ListingResponse, len(items))
+	for _, l := range listings {
+		listingsByItem[l.ItemID] = append(listingsByItem[l.ItemID], entity.ListingResponse{
+			Source: l.Source, Price: l.Price, URL: l.URL, Title: l.Title,
+			ObservedAt: l.ObservedAt.In(library.JST).Format(time.RFC3339),
+		})
+	}
 	out := make([]entity.ItemResponse, len(items))
 	for i, it := range items {
 		ps := byItem[it.ID]
 		if ps == nil {
 			ps = []entity.PriceResponse{}
 		}
+		ls := listingsByItem[it.ID]
+		if ls == nil {
+			ls = []entity.ListingResponse{}
+		}
+		janCode := ""
+		if it.JanCode != nil {
+			janCode = *it.JanCode
+		}
 		out[i] = entity.ItemResponse{
-			ID: it.ID, JanCode: it.JanCode, ItemName: it.ItemName, Condition: it.Condition,
-			ImageURL: it.ImageURL, URL: it.URL, Prices: ps,
+			ID: it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition,
+			ImageURL: it.ImageURL, URL: it.URL, Prices: ps, Listings: ls,
 		}
 	}
 	return out, nil
