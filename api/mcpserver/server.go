@@ -18,7 +18,42 @@ import (
 type listBooksInput struct{}
 
 type listBooksOutput struct {
-	Books []entity.ItemResponse `json:"books"`
+	Books []bookSummary `json:"books"`
+}
+
+// maxListingsPerBook は一覧で返す出品の数。日ごとの価格を全部返すと AI が読めない大きさになる
+const maxListingsPerBook = 10
+
+type bookSummary struct {
+	ID           string                   `json:"id"`
+	Title        string                   `json:"title"`
+	ISBN         string                   `json:"isbn"`
+	Condition    string                   `json:"condition"`
+	YahooLatest  *entity.PriceResponse    `json:"yahoo_latest,omitempty" jsonschema:"Yahoo ショッピングの直近の最安値"`
+	YahooLowest  *entity.PriceResponse    `json:"yahoo_lowest,omitempty" jsonschema:"記録した中でいちばん安かった日"`
+	ListingCount int                      `json:"listing_count"`
+	Listings     []entity.ListingResponse `json:"listings" jsonschema:"新しいものから最大10件"`
+}
+
+func summarize(b entity.ItemResponse) bookSummary {
+	s := bookSummary{
+		ID: b.ID, Title: b.ItemName, ISBN: b.JanCode, Condition: b.Condition,
+		ListingCount: len(b.Listings), Listings: []entity.ListingResponse{},
+	}
+	// prices と listings はどちらも古い順
+	for _, p := range b.Prices {
+		if p.Value == nil {
+			continue
+		}
+		s.YahooLatest = &p
+		if s.YahooLowest == nil || *p.Value <= *s.YahooLowest.Value {
+			s.YahooLowest = &p
+		}
+	}
+	for i := len(b.Listings) - 1; i >= 0 && len(s.Listings) < maxListingsPerBook; i-- {
+		s.Listings = append(s.Listings, b.Listings[i])
+	}
+	return s
 }
 
 type addBookInput struct {
@@ -63,28 +98,32 @@ func newServer() *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_books",
-		Description: "登録している本の一覧。Yahoo ショッピングの日ごとの最安値 (prices) と、記録した出品 (listings) を含む",
+		Description: "登録している本の一覧。本ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ listBooksInput) (*mcp.CallToolResult, listBooksOutput, error) {
 		books, err := service.FetchItemList(ctx, userID(ctx))
 		if err != nil {
 			return nil, listBooksOutput{}, toolError(err)
 		}
-		return nil, listBooksOutput{Books: books}, nil
+		out := make([]bookSummary, len(books))
+		for i, b := range books {
+			out[i] = summarize(b)
+		}
+		return nil, listBooksOutput{Books: out}, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "add_book",
 		Description: "価格を追う本を登録する",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in addBookInput) (*mcp.CallToolResult, entity.ItemResponse, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in addBookInput) (*mcp.CallToolResult, bookSummary, error) {
 		if in.Condition == "" {
 			in.Condition = entity.ConditionUsed
 		}
 		book, err := service.AddBook(ctx, userID(ctx), in.ISBN, in.Title, in.Condition)
 		if err != nil {
-			return nil, entity.ItemResponse{}, toolError(err)
+			return nil, bookSummary{}, toolError(err)
 		}
-		return nil, *book, nil
+		return nil, summarize(*book), nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
