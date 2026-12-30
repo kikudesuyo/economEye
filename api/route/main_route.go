@@ -47,6 +47,7 @@ func NewRouter() http.Handler {
 			r.Post("/items", handleFunc(v1.HandlePostItem))
 			r.Patch("/items/{id}", handleFunc(v1.HandlePatchItem))
 			r.Delete("/items/{id}", handleFunc(v1.HandleDeleteItem))
+			r.Put("/items/{id}/purchased", handleFunc(v1.HandlePutPurchased))
 		})
 	})
 	return r

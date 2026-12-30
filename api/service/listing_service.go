@@ -52,11 +52,15 @@ func RecordListings(ctx context.Context, userID, itemID string, in []ListingInpu
 	}
 
 	db := library.GetDB(ctx)
-	if _, err := repository.GetItemByID(db, userID, itemID); err != nil {
+	item, err := repository.GetItemByID(db, userID, itemID)
+	if err != nil {
 		if xerror.Is(err, xerror.CodeDBRecordNotFound) {
 			return 0, xerror.ItemNotFoundErr()
 		}
 		return 0, err
+	}
+	if item.PurchasedAt != nil {
+		return 0, xerror.ItemPurchasedErr()
 	}
 	tx := repository.BeginTx(db)
 	defer repository.RollbackTx(tx)

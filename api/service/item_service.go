@@ -146,6 +146,51 @@ func DeleteItem(ctx context.Context, userID, id string) error {
 	return nil
 }
 
+// SetPurchased は購入済みにする、または戻す。戻すと上限に数えるので空きが必要
+func SetPurchased(ctx context.Context, userID, id string, purchased bool, now time.Time) (*entity.ItemResponse, error) {
+	if !uuidRe.MatchString(id) {
+		return nil, xerror.ItemNotFoundErr()
+	}
+	tx := repository.BeginTx(library.GetDB(ctx))
+	defer repository.RollbackTx(tx)
+	if err := repository.LockUserByID(tx, userID); err != nil {
+		return nil, err
+	}
+	item, err := repository.GetItemByID(tx, userID, id)
+	if err != nil {
+		if xerror.Is(err, xerror.CodeDBRecordNotFound) {
+			return nil, xerror.ItemNotFoundErr()
+		}
+		return nil, err
+	}
+	// 同じ状態への変更は何もしない
+	if purchased != (item.PurchasedAt != nil) {
+		if purchased {
+			item.PurchasedAt = &now
+		} else {
+			n, err := repository.CountItemByUserID(tx, userID, item.TrackYahoo)
+			if err != nil {
+				return nil, err
+			}
+			if n >= entity.ItemLimit {
+				return nil, xerror.ItemLimitErr()
+			}
+			item.PurchasedAt = nil
+		}
+		if err := repository.UpdateItemPurchasedAt(tx, userID, id, item.PurchasedAt); err != nil {
+			return nil, err
+		}
+	}
+	resp, err := buildItemResponse(tx, item)
+	if err != nil {
+		return nil, err
+	}
+	if err := repository.CommitTx(tx); err != nil {
+		return nil, err
+	}
+	return resp, nil
+}
+
 func buildItemResponse(db library.IDB, item *entity.Item) (*entity.ItemResponse, error) {
 	list, err := buildItemResponseList(db, []entity.Item{*item})
 	if err != nil {
@@ -196,7 +241,7 @@ func buildItemResponseList(db library.IDB, items []entity.Item) ([]entity.ItemRe
 			janCode = *it.JanCode
 		}
 		out[i] = entity.ItemResponse{
-			ID: it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition, TrackYahoo: it.TrackYahoo,
+			ID: it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition, TrackYahoo: it.TrackYahoo, Purchased: it.PurchasedAt != nil,
 			ImageURL: it.ImageURL, URL: it.URL, Prices: ps, Listings: ls,
 		}
 	}

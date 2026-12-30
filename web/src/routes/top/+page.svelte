@@ -16,7 +16,7 @@
 	const recommended = $derived(
 		data.items.filter((item) => {
 			const todayValue = getPriceValueOnDate(item, dateOf(item));
-			if (todayValue === null) return false;
+			if (item.purchased || todayValue === null) return false;
 			return todayValue < formatAverage(getPriceArray(item));
 		})
 	);

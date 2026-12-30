@@ -22,8 +22,9 @@
 		onclose: () => void;
 		onrenamed?: (item: Item) => void;
 		ondelete?: () => void;
+		onpurchased?: (purchased: boolean) => void;
 	};
-	let { item, date, view = 'yahoo', onclose, onrenamed, ondelete }: Props = $props();
+	let { item, date, view = 'yahoo', onclose, onrenamed, ondelete, onpurchased }: Props = $props();
 
 	// 商品ごとに作り直されるので、初期値だけを使う
 	// svelte-ignore state_referenced_locally
@@ -39,8 +40,8 @@
 	// svelte-ignore state_referenced_locally
 	let side = $state<'yahoo' | 'other'>(view);
 	const sides = [
-		{ id: 'yahoo', label: 'Yahoo' },
-		{ id: 'other', label: '中古・他店' }
+		{ id: 'other', label: '中古・他店' },
+		{ id: 'yahoo', label: 'Yahoo' }
 	] as const;
 	const prices = $derived(getPriceArray(item));
 	const averagePrice = $derived(formatAverage(prices));
@@ -191,9 +192,18 @@
 							</li>
 						{/each}
 					</ul>
-					<ItemChart prices={[]} {listings} />
+					{#if new Set(listings.map((l) => l.observed_at.slice(0, 10))).size > 1}
+						<ItemChart prices={[]} {listings} />
+					{/if}
 				{/if}
 				<ListingHistory {listings} />
+			{/if}
+			{#if onpurchased}
+				<Button
+					label={item.purchased ? '未購入に戻す' : '購入済みにする'}
+					variant="secondary"
+					onclick={() => onpurchased(!item.purchased)}
+				/>
 			{/if}
 			{#if ondelete}
 				{#if confirmingDelete}

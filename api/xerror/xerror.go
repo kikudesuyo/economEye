@@ -21,6 +21,7 @@ const (
 	CodeEmailTaken         failure.StringCode = "email_taken"
 	CodeDuplicateItem      failure.StringCode = "duplicate_item"
 	CodeItemLimit          failure.StringCode = "item_limit"
+	CodeItemPurchased      failure.StringCode = "item_purchased"
 	CodeUpstream           failure.StringCode = "upstream_error"
 	CodeInternal           failure.StringCode = "internal_error"
 	// ルーターが返す (design.md の表の外)
@@ -42,6 +43,7 @@ var statusByCode = map[failure.StringCode]int{
 	CodeEmailTaken:         http.StatusConflict,
 	CodeDuplicateItem:      http.StatusConflict,
 	CodeItemLimit:          http.StatusTooManyRequests,
+	CodeItemPurchased:      http.StatusConflict,
 	CodeUpstream:           http.StatusBadGateway,
 	CodeInternal:           http.StatusInternalServerError,
 	CodeNotFound:           http.StatusNotFound,
@@ -174,6 +176,10 @@ func DuplicateItemErr() error {
 
 func ItemLimitErr() error {
 	return generateErr(nil, "登録数の上限", CodeItemLimit)
+}
+
+func ItemPurchasedErr() error {
+	return generateErr(nil, "購入済みの商品", CodeItemPurchased)
 }
 
 func UpstreamErr(err error) error {

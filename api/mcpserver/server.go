@@ -18,7 +18,13 @@ import (
 type listItemsInput struct{}
 
 type listItemsOutput struct {
-	Items []itemSummary `json:"items"`
+	Items     []itemSummary   `json:"items"`
+	Purchased []purchasedItem `json:"purchased" jsonschema:"購入済みの商品。価格を調べず、記録も登録もしない"`
+}
+
+type purchasedItem struct {
+	Title string `json:"title"`
+	ISBN  string `json:"isbn"`
 }
 
 // maxListingsPerItem は一覧で返す出品の数。日ごとの価格を全部返すと AI が読めない大きさになる
@@ -100,18 +106,22 @@ func newServer() *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_items",
-		Description: "登録している商品の一覧。商品ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す",
+		Description: "登録している商品の一覧。商品ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す。purchased は購入済みなので調べない",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ listItemsInput) (*mcp.CallToolResult, listItemsOutput, error) {
 		items, err := service.FetchItemList(ctx, userID(ctx))
 		if err != nil {
 			return nil, listItemsOutput{}, toolError(err)
 		}
-		out := make([]itemSummary, len(items))
-		for i, b := range items {
-			out[i] = summarize(b)
+		out := listItemsOutput{Items: []itemSummary{}, Purchased: []purchasedItem{}}
+		for _, b := range items {
+			if b.Purchased {
+				out.Purchased = append(out.Purchased, purchasedItem{Title: b.ItemName, ISBN: b.JanCode})
+				continue
+			}
+			out.Items = append(out.Items, summarize(b))
 		}
-		return nil, listItemsOutput{Items: out}, nil
+		return nil, out, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{

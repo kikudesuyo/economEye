@@ -18,7 +18,7 @@ const signup = async (page: Page, email = 'taro@example.com') => {
 	await page.getByLabel('パスワード(6文字以上)').fill('secret123');
 	await page.getByLabel('パスワード確認用').fill('secret123');
 	await page.getByRole('button', { name: '登録' }).click();
-	await expect(page).toHaveURL(/\/top$/);
+	await expect(page).toHaveURL(/\/items$/);
 };
 
 const registerItem = async (page: Page, jan: string, name: string, condition = '新品') => {
@@ -66,7 +66,7 @@ test('入力検証とログインの失敗が画面に出る', async ({ page }) 
 test('新規登録、ログイン、商品登録、一覧、モーダル、商品名の変更、ログアウト', async ({ page }) => {
 	await signup(page);
 	await expect(page.getByRole('button', { name: 'ログアウト' })).toBeVisible();
-	await expect(page.getByText('商品が登録されていません')).toBeVisible();
+	await expect(page.getByText('記録はまだありません')).toBeVisible();
 
 	// 登録のエラー
 	await open(page, '/items/new');
@@ -80,7 +80,7 @@ test('新規登録、ログイン、商品登録、一覧、モーダル、商�
 
 	// 登録して一覧へ
 	await registerItem(page, '4909411084806', '午後の紅茶');
-	await expect(page).toHaveURL(/\/items$/);
+	await expect(page).toHaveURL(/\/items\?tab=yahoo$/);
 	await expect(page.getByTestId('item-card')).toHaveCount(1);
 	await expect(page.getByTestId('item-card')).toContainText('午後の紅茶');
 	await expect(page.getByTestId('item-card')).toContainText('1,800円');
@@ -91,7 +91,7 @@ test('新規登録、ログイン、商品登録、一覧、モーダル、商�
 	await expect(page.getByRole('alert')).toHaveText('入力した条件の商品は既に登録されています');
 	await page.getByLabel('中古').check();
 	await page.getByRole('button', { name: '登録' }).click();
-	await expect(page).toHaveURL(/\/items$/);
+	await expect(page).toHaveURL(/\/items\?tab=yahoo$/);
 	await expect(page.getByTestId('item-card')).toHaveCount(2);
 
 	// モーダル
@@ -129,7 +129,7 @@ test('新規登録、ログイン、商品登録、一覧、モーダル、商�
 	await page.getByRole('button', { name: 'ログアウト' }).click();
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.getByRole('link', { name: 'ログイン' })).toBeVisible();
-	await open(page, '/items');
+	await open(page, '/items?tab=yahoo');
 	await expect(page).toHaveURL(/\/login$/);
 });
 
@@ -139,18 +139,45 @@ test('商品をまとめて削除できる', async ({ page }) => {
 	await page.getByLabel('パスワード(6文字以上)').fill('secret123');
 	await page.getByLabel('パスワード確認用').fill('secret123');
 	await page.getByRole('button', { name: '登録' }).click();
-	await expect(page).toHaveURL(/\/top$/);
+	await expect(page).toHaveURL(/\/items$/);
 	await open(page, '/items/new');
 	await page.getByLabel('JANコード').fill('4909411084806');
 	await page.getByLabel('商品名').fill('午後の紅茶');
 	await page.getByRole('button', { name: '登録' }).click();
-	await expect(page).toHaveURL(/\/items$/);
+	await expect(page).toHaveURL(/\/items\?tab=yahoo$/);
 	await page.waitForLoadState('networkidle');
 
 	await page.getByRole('button', { name: '整理' }).click();
 	await page.getByRole('button', { name: '午後の紅茶を選択' }).click();
 	await page.getByRole('button', { name: '削除', exact: true }).click();
 	await page.getByRole('button', { name: '削除する' }).click();
+	await expect(page.getByTestId('item-card')).toHaveCount(0);
+});
+
+test('購入済みにすると一覧から外れ、戻せる', async ({ page }) => {
+	await open(page, '/signup');
+	await page.getByLabel('メールアドレス').fill('buy@example.com');
+	await page.getByLabel('パスワード(6文字以上)').fill('secret123');
+	await page.getByLabel('パスワード確認用').fill('secret123');
+	await page.getByRole('button', { name: '登録' }).click();
+	await expect(page).toHaveURL(/\/items$/);
+	await expect(page.getByRole('button', { name: '中古・他店' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await open(page, '/items/new');
+	await page.getByLabel('JANコード').fill('4909411084806');
+	await page.getByLabel('商品名').fill('午後の紅茶');
+	await page.getByRole('button', { name: '登録' }).click();
+	await expect(page).toHaveURL(/\/items\?tab=yahoo$/);
+	await page.waitForLoadState('networkidle');
+
+	await page.getByRole('button', { name: '午後の紅茶を開く' }).click();
+	await page.getByRole('button', { name: '購入済みにする' }).click();
+	await expect(page.getByTestId('item-card')).toHaveCount(0);
+	await page.getByRole('button', { name: '購入済み', exact: true }).click();
+	await page.getByRole('button', { name: '午後の紅茶を開く' }).click();
+	await page.getByRole('button', { name: '未購入に戻す' }).click();
 	await expect(page.getByTestId('item-card')).toHaveCount(0);
 });
 
@@ -169,6 +196,6 @@ test('登録済みのメールで新規登録するとエラー、ログイン�
 	await page.getByLabel('メールアドレス').fill('Hanako@Example.com');
 	await page.getByLabel('パスワード').fill('secret123');
 	await page.getByRole('button', { name: 'ログイン' }).click();
-	await expect(page).toHaveURL(/\/top$/);
+	await expect(page).toHaveURL(/\/items$/);
 	await expect(page.getByRole('button', { name: 'ログアウト' })).toBeVisible();
 });
