@@ -52,6 +52,12 @@ export const newestFirst = (listings: Listing[]): Listing[] =>
 /** Yahoo の自動取得をする商品 (サンプルは指定が無いので含める) */
 export const isYahooItem = (item: { track_yahoo?: boolean }): boolean => item.track_yahoo !== false;
 
-/** ほかの販売元のタブに出す商品 */
-export const isOtherItem = (item: { track_yahoo?: boolean; listings?: Listing[] }): boolean =>
-	item.track_yahoo === false || (item.listings?.length ?? 0) > 0;
+/** 中古・他店のタブに出す商品。中古で探している商品は出品が無くても出す */
+export const isOtherItem = (item: {
+	track_yahoo?: boolean;
+	condition?: string;
+	listings?: Listing[];
+}): boolean =>
+	item.track_yahoo === false ||
+	(item.condition !== undefined && item.condition !== 'new') ||
+	(item.listings?.length ?? 0) > 0;

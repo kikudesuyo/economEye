@@ -93,4 +93,5 @@ type ItemResponse struct {
 	URL        string            `json:"url"`
 	Prices     []PriceResponse   `json:"prices"`
 	Listings   []ListingResponse `json:"listings"`
+	CheckedAt  string            `json:"checked_at,omitempty"` // RFC 3339
 }

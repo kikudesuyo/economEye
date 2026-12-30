@@ -22,7 +22,9 @@ type Item struct {
 	TrackYahoo bool `gorm:"column:track_yahoo"`
 	// PurchasedAt があれば購入済み。価格の取得と記録の対象外で、上限にも数えない
 	PurchasedAt *time.Time `gorm:"column:purchased_at"`
-	CreatedAt   time.Time  `gorm:"column:created_at;->"`
+	// CheckedAt は出品を最後に確認した日時 (出品が無かった場合も入る)
+	CheckedAt *time.Time `gorm:"column:checked_at"`
+	CreatedAt time.Time  `gorm:"column:created_at;->"`
 }
 
 func (Item) TableName() string { return "items" }
