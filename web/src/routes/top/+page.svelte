@@ -31,22 +31,24 @@
 	{:else if recommended.length === 0}
 		<p class="py-8 text-center text-sm text-zinc-500">おすすめ商品はありません</p>
 	{/if}
-	{#each recommended as item (item.id)}
-		{const price = $derived(getPriceValueOnDate(item, dateOf(item)))}
-		<div
-			class="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-zinc-200"
-			data-testid="recommended-item"
-		>
-			<div class="flex min-w-0 flex-col items-start gap-1">
-				<p class="truncate text-sm font-bold">{item.item_name}</p>
-				<PriceDiff prices={getPriceArray(item)} {price} />
+	<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3">
+		{#each recommended as item (item.id)}
+			{const price = $derived(getPriceValueOnDate(item, dateOf(item)))}
+			<div
+				class="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-white p-4 ring-1 ring-zinc-200"
+				data-testid="recommended-item"
+			>
+				<div class="flex min-w-0 flex-col items-start gap-1">
+					<p class="max-w-full truncate text-sm font-bold">{item.item_name}</p>
+					<PriceDiff prices={getPriceArray(item)} {price} />
+				</div>
+				{#if price !== null}
+					<p class="shrink-0 text-lg font-bold tabular-nums">{formatYen(price)}</p>
+				{/if}
 			</div>
-			{#if price !== null}
-				<p class="text-lg font-bold tabular-nums">{formatYen(price)}</p>
-			{/if}
-		</div>
-	{/each}
-	<div class="mt-4 grid grid-cols-2 gap-2">
+		{/each}
+	</div>
+	<div class="mt-4 grid w-full max-w-md grid-cols-2 gap-2 self-center">
 		<LinkButton label="商品登録ページ" href="/items/new" />
 		<LinkButton label="商品一覧ページ" href="/items" />
 	</div>

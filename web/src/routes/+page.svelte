@@ -13,7 +13,7 @@
 		<h1 class="text-4xl font-bold tracking-tight">economEye👀</h1>
 		<p class="text-zinc-500">価格の記録</p>
 	</div>
-	<ul class="flex w-full max-w-sm flex-col gap-2 text-left">
+	<ul class="grid w-full max-w-sm gap-2 text-left sm:max-w-2xl sm:grid-cols-2">
 		{#each features as feature (feature.title)}
 			<li class="rounded-2xl bg-white p-4 ring-1 ring-zinc-200">
 				<p class="font-bold">{feature.title}</p>

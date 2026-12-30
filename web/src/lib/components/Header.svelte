@@ -16,7 +16,7 @@
 <header
 	class="sticky top-0 z-10 border-b border-zinc-200/70 bg-white/90 backdrop-blur supports-backdrop-filter:bg-white/75"
 >
-	<div class="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
+	<div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
 		<a href={user ? resolve('/top') : resolve('/')} class="text-lg font-bold tracking-tight">
 			economEye👀
 		</a>
