@@ -1,5 +1,5 @@
 import { LocalStorageService } from "@/data/localStorage/localStorageService";
-import { fetchUserItemData } from "@/firebase/firestore/item";
+import { fetchUserItemData } from "@/api/items";
 import { UserItemData } from "@/utils/types/items";
 
 export const getAuthUserItemData = async () => {
@@ -15,6 +15,20 @@ export const getAuthUserItemData = async () => {
     );
   }
   return authUserItemData;
+};
+
+export const updateCachedItemName = (id: string, itemName: string) => {
+  const localStorageService = new LocalStorageService();
+  const items: UserItemData[] =
+    localStorageService.getFromLocalStorage("authUserItemData");
+  // キャッシュがない場合は次回の取得で反映される
+  if (items.length === 0) {
+    return;
+  }
+  localStorageService.saveToLocalStorage<UserItemData[]>(
+    "authUserItemData",
+    items.map((item) => (item.id === id ? { ...item, itemName } : item))
+  );
 };
 
 export const removeAuthUserItemData = () => {

@@ -1,43 +1,24 @@
-import { useState, ReactNode, useEffect, useMemo } from "react";
-import firebase from "firebase/auth";
-import { FirebaseAuth } from "@/auth/auth";
+import { ReactNode, useSyncExternalStore } from "react";
+import { getToken, subscribeAuth } from "@/api/client";
+import { logout } from "@/auth/auth";
 import { AuthContext } from "@/contexts/AuthContext";
 
 interface AuthProviderProps {
   children: ReactNode;
 }
 
+const getIsAuthenticated = () => getToken() !== null;
+
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const firebaseAuth = useMemo(() => new FirebaseAuth(), []);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState<firebase.User | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const unsubscribe = firebaseAuth.auth.onAuthStateChanged((user) => {
-      if (user) {
-        setIsAuthenticated(true);
-        setUser(user);
-      } else {
-        setIsAuthenticated(false);
-        setUser(null);
-      }
-      setLoading(false);
-    });
-    return () => unsubscribe();
-  }, [firebaseAuth]);
-
-  const login = async (email: string, password: string) => {
-    await firebaseAuth.login(email, password);
-  };
-
-  const logout = async () => {
-    await firebaseAuth.logout();
-  };
+  const isAuthenticated = useSyncExternalStore(
+    subscribeAuth,
+    getIsAuthenticated
+  );
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated, login, logout, user, loading }}
+      // トークンは同期的に読めるため、読み込み待ちは発生しない
+      value={{ isAuthenticated, logout, loading: false }}
     >
       {children}
     </AuthContext.Provider>

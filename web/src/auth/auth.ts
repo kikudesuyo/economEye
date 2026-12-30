@@ -1,43 +1,22 @@
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-} from "firebase/auth";
-import { setDoc, doc } from "firebase/firestore";
-import { Auth } from "firebase/auth";
+import { apiRequest, setToken, clearToken } from "@/api/client";
 
-import { db } from "@/firebase/init";
+const authenticate = async (path: string, email: string, password: string) => {
+  const { token } = await apiRequest<{ token: string }>(path, {
+    method: "POST",
+    body: { email, password },
+  });
+  setToken(token);
+};
 
-export class FirebaseAuth {
-  auth: Auth;
-  constructor() {
-    this.auth = getAuth();
-  }
+export const signup = (email: string, password: string) =>
+  authenticate("/auth/signup", email, password);
 
-  async signup(email: string, password: string) {
-    const userCredential = await createUserWithEmailAndPassword(
-      this.auth,
-      email,
-      password
-    );
-    const userId = userCredential.user.uid;
-    const userDocRef = doc(db, "users", userId);
-    await setDoc(userDocRef, { itemRefs: [] });
-    await this.login(email, password);
-    return await Promise.resolve();
-  }
+export const login = (email: string, password: string) =>
+  authenticate("/auth/login", email, password);
 
-  async login(email: string, password: string) {
-    await signInWithEmailAndPassword(this.auth, email, password);
-    return Promise.resolve();
-  }
-
-  async logout() {
-    await signOut(this.auth);
-    return Promise.resolve();
-  }
-}
+export const logout = async () => {
+  clearToken();
+};
 
 export const isValidEmail = (email: string) => {
   const pattern = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}$/;

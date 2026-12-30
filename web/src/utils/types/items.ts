@@ -1,5 +1,3 @@
-import { DocumentReference } from "firebase/firestore";
-
 type Condition = "used" | "new" | "both";
 
 export type ItemSearchParams = {
@@ -22,5 +20,5 @@ export interface ItemData {
 }
 
 export interface UserItemData extends ItemData {
-  itemRef: DocumentReference;
+  id: string;
 }

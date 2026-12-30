@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { useAuth } from "@/contexts/useAuth";
 import Button from "@/components/Button";
 import Main from "@/components/Main";
 import Input from "@/components/Input";
@@ -13,11 +12,9 @@ import padlock from "@/assets/imgs/logo/padlock.svg";
 const Login = () => {
   const [email, setEmail] = useState<string>("hogehoge@gmail.com");
   const [password, setPassword] = useState<string>("hogehoge");
-  const { login } = useAuth();
   const navigate = useNavigate();
   const handleLogin = async () => {
     await validateLogin(email, password);
-    login(email, password);
     navigate(PATHS.TOP);
   };
   return (

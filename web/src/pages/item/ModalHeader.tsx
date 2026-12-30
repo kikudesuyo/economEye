@@ -1,6 +1,8 @@
 import { useState } from "react";
 
-import { DbDocumentManager } from "@/firebase/firestore/dbManage";
+import { updateItemName } from "@/api/items";
+import { useAuth } from "@/contexts/useAuth";
+import { updateCachedItemName } from "@/data/localStorage/item/authUserItemData";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 import { UserItemData } from "@/utils/types/items";
@@ -13,9 +15,18 @@ type Props = {
 const ModalHeader = ({ item }: Props) => {
   const [itemName, setItemName] = useState<string>(item.itemName);
   const [canEdit, setCanEdit] = useState<boolean>(false);
-  const updateItemName = async () => {
-    const updater = new DbDocumentManager(item.itemRef);
-    await updater.updateSpecificFields({ itemName: itemName });
+  const { isAuthenticated } = useAuth();
+  const saveItemName = async () => {
+    // ゲストは表示上の変更のみ
+    if (!isAuthenticated) return;
+    try {
+      const saved = await updateItemName(item.id, itemName);
+      updateCachedItemName(saved.id, saved.itemName);
+      // 一覧が保持しているデータにも反映する
+      item.itemName = saved.itemName;
+    } catch (error) {
+      console.log(error);
+    }
   };
 
   return (
@@ -41,7 +52,7 @@ const ModalHeader = ({ item }: Props) => {
                 label="保存"
                 func={async () => {
                   setCanEdit(false);
-                  await updateItemName();
+                  await saveItemName();
                 }}
               />
             </>

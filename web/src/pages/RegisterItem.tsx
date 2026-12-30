@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { addNewItem } from "@/firebase/functions/functionsHandler";
+import { addNewItem } from "@/api/items";
 import Button from "@/components/Button";
 import Main from "@/components/Main";
 import Input from "@/components/Input";
