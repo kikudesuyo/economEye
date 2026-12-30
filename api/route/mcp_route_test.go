@@ -57,20 +57,20 @@ func TestMCPTools(t *testing.T) {
 		}
 		return rec.Body.String()
 	}
-	if got := call(listTools); !strings.Contains(got, "record_listings") || !strings.Contains(got, "add_book") {
+	if got := call(listTools); !strings.Contains(got, "record_listings") || !strings.Contains(got, "add_item") {
 		t.Fatal(got)
 	}
-	add := call(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_book","arguments":{"title":"本"}}}`)
+	add := call(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_item","arguments":{"title":"本"}}}`)
 	_, rest, ok := strings.Cut(add, `"id":"`)
 	if !ok {
 		t.Fatal(add)
 	}
 	id, _, _ := strings.Cut(rest, `"`)
-	got := call(`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"record_listings","arguments":{"book_id":"` + id + `","listings":[{"price":800,"url":"https://jp.mercari.com/item/m1"}]}}}`)
+	got := call(`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"record_listings","arguments":{"item_id":"` + id + `","listings":[{"price":800,"url":"https://jp.mercari.com/item/m1"}]}}}`)
 	if !strings.Contains(got, `"added":1`) {
 		t.Fatal(got)
 	}
-	if got := call(`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"list_books","arguments":{}}}`); !strings.Contains(got, "jp.mercari.com") {
+	if got := call(`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"list_items","arguments":{}}}`); !strings.Contains(got, "jp.mercari.com") {
 		t.Fatal(got)
 	}
 }

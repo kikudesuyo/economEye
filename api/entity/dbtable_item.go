@@ -11,14 +11,16 @@ const (
 )
 
 type Item struct {
-	ID        string    `gorm:"column:id;primaryKey;default:gen_random_uuid()"`
-	UserID    string    `gorm:"column:user_id"`
-	JanCode   *string   `gorm:"column:jan_code"`
-	ItemName  string    `gorm:"column:item_name"`
-	Condition string    `gorm:"column:condition"`
-	ImageURL  string    `gorm:"column:image_url"`
-	URL       string    `gorm:"column:url"`
-	CreatedAt time.Time `gorm:"column:created_at;->"`
+	ID        string  `gorm:"column:id;primaryKey;default:gen_random_uuid()"`
+	UserID    string  `gorm:"column:user_id"`
+	JanCode   *string `gorm:"column:jan_code"`
+	ItemName  string  `gorm:"column:item_name"`
+	Condition string  `gorm:"column:condition"`
+	ImageURL  string  `gorm:"column:image_url"`
+	URL       string  `gorm:"column:url"`
+	// TrackYahoo は Yahoo で毎日価格を取るか。作成時に必ず指定する
+	TrackYahoo bool      `gorm:"column:track_yahoo"`
+	CreatedAt  time.Time `gorm:"column:created_at;->"`
 }
 
 func (Item) TableName() string { return "items" }

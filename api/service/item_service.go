@@ -56,12 +56,13 @@ func CreateItem(ctx context.Context, userID string, req *entity.PostItemRequest)
 		return nil, err
 	}
 	item := &entity.Item{
-		UserID:    userID,
-		JanCode:   &req.JanCode,
-		ItemName:  req.ItemName,
-		Condition: req.Condition,
-		ImageURL:  hit.ImageURL,
-		URL:       hit.URL,
+		UserID:     userID,
+		JanCode:    &req.JanCode,
+		ItemName:   req.ItemName,
+		Condition:  req.Condition,
+		ImageURL:   hit.ImageURL,
+		URL:        hit.URL,
+		TrackYahoo: true,
 	}
 	if err := repository.CreateItem(tx, item); err != nil {
 		if xerror.Is(err, xerror.CodeDBDuplicateEntry) {
@@ -97,7 +98,7 @@ func checkRegistrable(db library.IDB, userID string, req *entity.PostItemRequest
 	if dup {
 		return xerror.DuplicateItemErr()
 	}
-	n, err := repository.CountItemByUserID(db, userID)
+	n, err := repository.CountItemByUserID(db, userID, true)
 	if err != nil {
 		return err
 	}
@@ -180,7 +181,7 @@ func buildItemResponseList(db library.IDB, items []entity.Item) ([]entity.ItemRe
 			janCode = *it.JanCode
 		}
 		out[i] = entity.ItemResponse{
-			ID: it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition,
+			ID: it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition, TrackYahoo: it.TrackYahoo,
 			ImageURL: it.ImageURL, URL: it.URL, Prices: ps, Listings: ls,
 		}
 	}

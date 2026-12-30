@@ -21,7 +21,7 @@ docs/  この文書
 `sql/migrations/20261230000000_init.sql` を正とする。users / items / item_prices / tags / item_tags。
 - 価格は `item_prices` (1 商品 1 日 1 行、`price` が NULL の日は Yahoo に商品なし)。日付は日本時間 (Asia/Tokyo) の日
 - `condition` は new / used / both の 3 値で NOT NULL。同じ (user_id, jan_code, condition) は重複不可
-- 1 ユーザー最大 30 商品
+- 上限は track_yahoo ごとに 30 商品ずつ。track_yahoo = false の商品はほかの販売元の出品だけを持ち、価格更新の対象外
 
 ## API (すべて `/api` 配下)
 
@@ -72,8 +72,8 @@ BLUEPRINT の `A-`/`C-`/`E-` コードは `error.code` に使わず、上の文�
 ## MCP (`/api/mcp`)
 
 AI クライアント (Claude のカスタムコネクタ) 向けの Streamable HTTP。`Authorization: Bearer <MCP_TOKEN>` で認証し、MCP_USER_EMAIL のユーザーとして扱う。MCP_TOKEN が 32 バイト未満か未設定なら 404。
-- ツールは list_books、add_book、record_listings だけ。削除と変更はできない
-- add_book は ISBN が無くても、Yahoo に商品が無くても登録できる (items.jan_code は NULL 可。NULL の本は価格更新の対象外)
+- ツールは list_items、add_item、record_listings だけ。削除と変更はできない
+- add_item は track_yahoo = false が既定で、ISBN が無くても登録できる。true なら画面からの登録と同じ
 - 出品は `listings` (販売元、価格、https の URL、タイトル、確認日時)。販売元は `^[a-z0-9_]{1,30}$`
 - このサーバーからメルカリなどを巡回しない。価格はクライアントが書き込む
 - `Item` は `listings: [{source, price, url, title, observed_at}]` (確認日時の昇順) を含む

@@ -5,6 +5,7 @@
 	import Input from '$lib/components/Input.svelte';
 	import ItemChart from '$lib/components/ItemChart.svelte';
 	import ListingHistory from '$lib/components/ListingHistory.svelte';
+	import { isYahooItem, latestBySource, sourceLabel } from '$lib/item/listings';
 	import { formatAverage } from '$lib/item/calcValue';
 	import { getPriceArray, getPriceValueOnDate } from '$lib/item/priceDataFormatter';
 	import { displayPriceDiffMessage } from '$lib/item/priceDiffMessage';
@@ -27,6 +28,14 @@
 	let error = $state('');
 
 	const todayPrice = $derived(getPriceValueOnDate(item, date));
+	const listings = $derived(item.listings ?? []);
+	// 販売元ごとの最新価格を安い順に並べる
+	const comparison = $derived(
+		[
+			...(todayPrice === null ? [] : [{ source: 'Yahoo!ショッピング', price: todayPrice }]),
+			...latestBySource(listings).map((l) => ({ source: sourceLabel(l.source), price: l.price }))
+		].sort((a, b) => a.price - b.price)
+	);
 	const prices = $derived(getPriceArray(item));
 	const averagePrice = $derived(formatAverage(prices));
 
@@ -116,7 +125,21 @@
 				</div>
 			</div>
 			<ErrorMessage message={error} />
-			{#if item.prices.length > 0}
+			{#if listings.length > 0}
+				<section class="flex flex-col gap-1" aria-label="販売元ごとの価格">
+					<h2 class="font-bold">最新の価格</h2>
+					<ul class="flex flex-col divide-y divide-stone-100">
+						{#each comparison as c (c.source)}
+							<li class="flex justify-between gap-2 py-1">
+								<span>{c.source}</span>
+								<span class="font-bold">{c.price}円</span>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+			{#if isYahooItem(item)}
+				<h2 class="font-bold">Yahoo!ショッピング</h2>
 				<div class="flex flex-1 flex-col items-center justify-around gap-2">
 					<div class="flex items-end gap-8">
 						<div>
@@ -134,9 +157,15 @@
 						{displayPriceDiffMessage({ prices, price: todayPrice })}
 					</div>
 				</div>
+				<ItemChart prices={item.prices} />
 			{/if}
-			<ItemChart prices={item.prices} listings={item.listings ?? []} />
-			<ListingHistory listings={item.listings ?? []} />
+			{#if listings.length > 0 || !isYahooItem(item)}
+				<h2 class="font-bold">ほかの販売元</h2>
+				{#if listings.length > 0}
+					<ItemChart prices={[]} {listings} />
+				{/if}
+				<ListingHistory {listings} />
+			{/if}
 		</div>
 		<div class="flex flex-row justify-around">
 			<Button class="w-2/5" label="閉じる" onclick={onclose} />

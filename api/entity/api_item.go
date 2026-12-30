@@ -71,12 +71,13 @@ type PriceResponse struct {
 
 // ItemResponse は画面に返す Item。prices は日付の昇順
 type ItemResponse struct {
-	ID        string            `json:"id"`
-	JanCode   string            `json:"jan_code"`
-	ItemName  string            `json:"item_name"`
-	Condition string            `json:"condition"`
-	ImageURL  string            `json:"image_url"`
-	URL       string            `json:"url"`
-	Prices    []PriceResponse   `json:"prices"`
-	Listings  []ListingResponse `json:"listings"`
+	ID         string            `json:"id"`
+	JanCode    string            `json:"jan_code"`
+	ItemName   string            `json:"item_name"`
+	Condition  string            `json:"condition"`
+	TrackYahoo bool              `json:"track_yahoo"`
+	ImageURL   string            `json:"image_url"`
+	URL        string            `json:"url"`
+	Prices     []PriceResponse   `json:"prices"`
+	Listings   []ListingResponse `json:"listings"`
 }

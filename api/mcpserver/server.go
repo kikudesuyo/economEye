@@ -1,4 +1,4 @@
-// Package mcpserver は AI クライアント向けのリモート MCP。できるのは本の一覧、登録、出品の記録だけ
+// Package mcpserver は AI クライアント向けのリモート MCP。できるのは商品の一覧、登録、出品の記録だけ
 package mcpserver
 
 import (
@@ -15,16 +15,16 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-type listBooksInput struct{}
+type listItemsInput struct{}
 
-type listBooksOutput struct {
-	Books []bookSummary `json:"books"`
+type listItemsOutput struct {
+	Items []itemSummary `json:"items"`
 }
 
-// maxListingsPerBook は一覧で返す出品の数。日ごとの価格を全部返すと AI が読めない大きさになる
-const maxListingsPerBook = 10
+// maxListingsPerItem は一覧で返す出品の数。日ごとの価格を全部返すと AI が読めない大きさになる
+const maxListingsPerItem = 10
 
-type bookSummary struct {
+type itemSummary struct {
 	ID           string                   `json:"id"`
 	Title        string                   `json:"title"`
 	ISBN         string                   `json:"isbn"`
@@ -33,11 +33,12 @@ type bookSummary struct {
 	YahooLowest  *entity.PriceResponse    `json:"yahoo_lowest,omitempty" jsonschema:"記録した中でいちばん安かった日"`
 	ListingCount int                      `json:"listing_count"`
 	Listings     []entity.ListingResponse `json:"listings" jsonschema:"新しいものから最大10件"`
+	TrackYahoo   bool                     `json:"track_yahoo"`
 }
 
-func summarize(b entity.ItemResponse) bookSummary {
-	s := bookSummary{
-		ID: b.ID, Title: b.ItemName, ISBN: b.JanCode, Condition: b.Condition,
+func summarize(b entity.ItemResponse) itemSummary {
+	s := itemSummary{
+		ID: b.ID, Title: b.ItemName, ISBN: b.JanCode, Condition: b.Condition, TrackYahoo: b.TrackYahoo,
 		ListingCount: len(b.Listings), Listings: []entity.ListingResponse{},
 	}
 	// prices と listings はどちらも古い順
@@ -50,16 +51,17 @@ func summarize(b entity.ItemResponse) bookSummary {
 			s.YahooLowest = &p
 		}
 	}
-	for i := len(b.Listings) - 1; i >= 0 && len(s.Listings) < maxListingsPerBook; i-- {
+	for i := len(b.Listings) - 1; i >= 0 && len(s.Listings) < maxListingsPerItem; i-- {
 		s.Listings = append(s.Listings, b.Listings[i])
 	}
 	return s
 }
 
-type addBookInput struct {
-	Title     string `json:"title" jsonschema:"本の名前"`
-	ISBN      string `json:"isbn,omitempty" jsonschema:"13桁のISBN。分からなければ省略"`
-	Condition string `json:"condition,omitempty" jsonschema:"new, used, both のいずれか。省略時は used"`
+type addItemInput struct {
+	Title      string `json:"title" jsonschema:"商品の名前"`
+	ISBN       string `json:"isbn,omitempty" jsonschema:"13桁の ISBN か JAN。分からなければ省略"`
+	Condition  string `json:"condition,omitempty" jsonschema:"new, used, both のいずれか。省略時は used"`
+	TrackYahoo bool   `json:"track_yahoo,omitempty" jsonschema:"true なら Yahoo ショッピングの価格も毎日自動で取る (isbn が必須)。省略時は false"`
 }
 
 type listingInput struct {
@@ -71,7 +73,7 @@ type listingInput struct {
 }
 
 type recordListingsInput struct {
-	BookID   string         `json:"book_id" jsonschema:"list_books が返す id"`
+	ItemID   string         `json:"item_id" jsonschema:"list_items が返す id"`
 	Listings []listingInput `json:"listings" jsonschema:"記録する出品。1回50件まで"`
 }
 
@@ -97,38 +99,38 @@ func newServer() *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "economeye", Version: "1.0.0"}, nil)
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "list_books",
-		Description: "登録している本の一覧。本ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す",
+		Name:        "list_items",
+		Description: "登録している商品の一覧。商品ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ listBooksInput) (*mcp.CallToolResult, listBooksOutput, error) {
-		books, err := service.FetchItemList(ctx, userID(ctx))
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ listItemsInput) (*mcp.CallToolResult, listItemsOutput, error) {
+		items, err := service.FetchItemList(ctx, userID(ctx))
 		if err != nil {
-			return nil, listBooksOutput{}, toolError(err)
+			return nil, listItemsOutput{}, toolError(err)
 		}
-		out := make([]bookSummary, len(books))
-		for i, b := range books {
+		out := make([]itemSummary, len(items))
+		for i, b := range items {
 			out[i] = summarize(b)
 		}
-		return nil, listBooksOutput{Books: out}, nil
+		return nil, listItemsOutput{Items: out}, nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
-		Name:        "add_book",
-		Description: "価格を追う本を登録する",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, in addBookInput) (*mcp.CallToolResult, bookSummary, error) {
+		Name:        "add_item",
+		Description: "価格を追う商品を登録する。同じ商品がすでにあれば、add_item せずその id に出品を記録する",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in addItemInput) (*mcp.CallToolResult, itemSummary, error) {
 		if in.Condition == "" {
 			in.Condition = entity.ConditionUsed
 		}
-		book, err := service.AddBook(ctx, userID(ctx), in.ISBN, in.Title, in.Condition)
+		item, err := service.AddItem(ctx, userID(ctx), in.ISBN, in.Title, in.Condition, in.TrackYahoo)
 		if err != nil {
-			return nil, bookSummary{}, toolError(err)
+			return nil, itemSummary{}, toolError(err)
 		}
-		return nil, summarize(*book), nil
+		return nil, summarize(*item), nil
 	})
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "record_listings",
-		Description: "メルカリ、ラクマ、Amazon、ブックオフなどで見つけた出品の価格とリンクを本に記録する。同じ記録は重複して追加されない",
+		Description: "メルカリ、ラクマ、Amazon、ブックオフなどで見つけた出品の価格とリンクを商品に記録する。同じ記録は重複して追加されない",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, in recordListingsInput) (*mcp.CallToolResult, recordListingsOutput, error) {
 		list := make([]service.ListingInput, len(in.Listings))
 		for i, l := range in.Listings {
@@ -137,7 +139,7 @@ func newServer() *mcp.Server {
 			}
 			list[i] = service.ListingInput{Source: l.Source, Price: l.Price, URL: l.URL, Title: l.Title, ObservedAt: l.ObservedAt}
 		}
-		added, err := service.RecordListings(ctx, userID(ctx), in.BookID, list, time.Now())
+		added, err := service.RecordListings(ctx, userID(ctx), in.ItemID, list, time.Now())
 		if err != nil {
 			return nil, recordListingsOutput{}, toolError(err)
 		}

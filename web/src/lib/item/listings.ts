@@ -48,3 +48,10 @@ export const lowestByDate = (listings: Listing[]): Map<string, number> => {
 
 export const newestFirst = (listings: Listing[]): Listing[] =>
 	[...listings].sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at));
+
+/** Yahoo の自動取得をする商品 (サンプルは指定が無いので含める) */
+export const isYahooItem = (item: { track_yahoo?: boolean }): boolean => item.track_yahoo !== false;
+
+/** ほかの販売元のタブに出す商品 */
+export const isOtherItem = (item: { track_yahoo?: boolean; listings?: Listing[] }): boolean =>
+	item.track_yahoo === false || (item.listings?.length ?? 0) > 0;
