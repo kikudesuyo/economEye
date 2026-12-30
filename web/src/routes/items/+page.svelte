@@ -75,7 +75,9 @@
 	{#if deleteFailed}
 		<ErrorMessage message="削除に失敗しました、時間をおいてもう一度お試しください" />
 	{/if}
-	<Segmented options={tabs} bind:value={tab} label="価格の出どころ" />
+	<div class="w-full sm:max-w-sm">
+		<Segmented options={tabs} bind:value={tab} label="価格の出どころ" />
+	</div>
 	<div class="flex items-center justify-between text-sm">
 		<span class="text-zinc-500">{shown.length}件</span>
 		{#if items.length > 0}
@@ -88,7 +90,7 @@
 			</button>
 		{/if}
 	</div>
-	<div class="flex flex-col gap-2">
+	<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 lg:gap-3">
 		{#each shown as item (item.id)}
 			<ItemCard
 				{item}
@@ -99,22 +101,22 @@
 			/>
 		{/each}
 		{#if shown.length === 0}
-			<p class="py-10 text-center text-sm text-zinc-500">
+			<p class="col-span-full py-10 text-center text-sm text-zinc-500">
 				{tab === 'yahoo' ? '商品が登録されていません' : '記録はまだありません'}
 			</p>
 		{/if}
+		{#if tab === 'yahoo' && !organizing}
+			<a
+				href={resolve('/items/new')}
+				class="flex min-h-14 items-center justify-center rounded-2xl border border-dashed border-zinc-300 py-4 text-sm font-bold text-zinc-600 hover:bg-white"
+			>
+				＋ 商品登録
+			</a>
+		{/if}
 	</div>
-	{#if tab === 'yahoo' && !organizing}
-		<a
-			href={resolve('/items/new')}
-			class="rounded-2xl border border-dashed border-zinc-300 py-4 text-center text-sm font-bold text-zinc-600 hover:bg-white"
-		>
-			＋ 商品登録
-		</a>
-	{/if}
 	{#if organizing && chosen.length > 0}
 		<div
-			class="sticky bottom-3 flex items-center gap-2 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-zinc-200"
+			class="sticky bottom-3 mx-auto flex w-full max-w-xl items-center gap-2 rounded-2xl bg-white p-3 shadow-lg ring-1 ring-zinc-200"
 		>
 			{#if confirming}
 				<p class="flex-1 text-sm font-bold">価格の記録も消えて、元に戻せません</p>

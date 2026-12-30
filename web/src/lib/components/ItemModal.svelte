@@ -95,7 +95,7 @@
 		aria-modal="true"
 		aria-label="{item.item_name}の価格"
 		tabindex="-1"
-		class="flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white outline-none sm:rounded-3xl"
+		class="flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white outline-none sm:rounded-3xl lg:max-w-3xl"
 	>
 		<div class="flex items-start gap-3 p-4 pb-3">
 			{#if item.image_url}
@@ -183,7 +183,7 @@
 				{/if}
 			{:else}
 				{#if sellers.length > 0}
-					<ul class="grid grid-cols-2 gap-2" aria-label="販売元ごとの最新価格">
+					<ul class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="販売元ごとの最新価格">
 						{#each sellers as s (s.source)}
 							<li class="rounded-xl bg-zinc-50 p-3">
 								<span class="block truncate text-xs text-zinc-500">{sourceLabel(s.source)}</span>

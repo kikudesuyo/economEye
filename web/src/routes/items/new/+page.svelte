@@ -56,7 +56,7 @@
 
 <svelte:head><title>商品登録 | economEye</title></svelte:head>
 
-<Main class="max-w-sm gap-6">
+<Main width="max-w-sm" class="gap-6">
 	<h1 class="text-2xl font-bold">商品登録</h1>
 	<form class="flex flex-col gap-4" onsubmit={submit} novalidate>
 		<Input
