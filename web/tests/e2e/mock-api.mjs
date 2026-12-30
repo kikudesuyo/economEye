@@ -9,32 +9,6 @@ const COOKIE = 'economeye_session';
 let users = new Map();
 let nextId = 1;
 
-const jstDate = new Intl.DateTimeFormat('en-CA', {
-	timeZone: 'Asia/Tokyo',
-	year: 'numeric',
-	month: '2-digit',
-	day: '2-digit'
-});
-const days = (count) =>
-	Array.from({ length: count }, (_, i) =>
-		jstDate.format(new Date(Date.now() - (count - 1 - i) * 86400000)).replaceAll('-', '/')
-	);
-
-const placeholderImage =
-	'data:image/svg+xml,' +
-	encodeURIComponent(
-		'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="12" fill="#e2e8f0"/><circle cx="60" cy="60" r="28" fill="#20b2aa"/></svg>'
-	);
-
-const makePrices = () => {
-	const dates = days(14);
-	return dates.map((date, i) => ({
-		date,
-		// 先頭の 2 日は商品なし、最後の日は平均より安い
-		value: i < 2 ? null : i === dates.length - 1 ? 1800 : 2000 + (i % 3) * 50
-	}));
-};
-
 const send = (res, status, body, headers = {}) => {
 	res.writeHead(status, { 'content-type': 'application/json', ...headers });
 	res.end(JSON.stringify(body));
@@ -102,22 +76,28 @@ const server = http.createServer(async (req, res) => {
 	if (key === 'GET /api/items') return send(res, 200, { meta: {}, data_list: user.items });
 	if (key === 'POST /api/items') {
 		const body = await readBody(req);
-		if (!/^\d{13}$/.test(body.jan_code ?? '') || !String(body.item_name ?? '').trim()) {
-			return fail(res, 400, 'invalid_input');
-		}
-		if (!['new', 'used', 'both'].includes(body.condition)) return fail(res, 400, 'invalid_input');
-		if (user.items.some((i) => i.jan_code === body.jan_code && i.condition === body.condition)) {
-			return fail(res, 409, 'duplicate_item');
-		}
-		if (body.jan_code === '0000000000000') return fail(res, 404, 'item_not_found');
+		const jan = String(body.jan_code ?? '');
+		const name = String(body.item_name ?? '').trim();
+		if ((jan && !/^\d{13}$/.test(jan)) || !name) return fail(res, 400, 'invalid_input');
+		if (user.items.some((i) => i.item_name === name)) return fail(res, 409, 'duplicate_item');
 		const item = {
 			id: nextId++,
-			jan_code: body.jan_code,
-			item_name: String(body.item_name).trim(),
-			condition: body.condition,
-			image_url: placeholderImage,
-			url: 'https://shopping.yahoo.co.jp/',
-			prices: makePrices()
+			jan_code: jan,
+			item_name: name,
+			condition: 'used',
+			track_yahoo: false,
+			image_url: '',
+			url: '',
+			prices: [],
+			listings: [
+				{
+					source: 'mercari',
+					price: 1800,
+					url: 'https://jp.mercari.com/item/m1',
+					title: '美品',
+					observed_at: new Date().toISOString()
+				}
+			]
 		};
 		user.items.push(item);
 		return send(res, 201, { meta: {}, data: item });

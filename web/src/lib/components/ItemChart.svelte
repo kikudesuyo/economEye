@@ -9,11 +9,9 @@
 		PointElement,
 		Tooltip
 	} from 'chart.js';
-	import { formatAverage } from '$lib/item/calcValue';
 	import { lowestByDate, sourceLabel } from '$lib/item/listings';
-	import { sortPrices } from '$lib/item/priceDataFormatter';
 	import { formatDate } from '$lib/timeUtils';
-	import type { Listing, Price } from '$lib/types';
+	import type { Listing } from '$lib/types';
 
 	Chart.register(
 		CategoryScale,
@@ -25,7 +23,7 @@
 		Tooltip
 	);
 
-	let { prices, listings = [] }: { prices: Price[]; listings?: Listing[] } = $props();
+	let { listings }: { listings: Listing[] } = $props();
 	// 色は販売元に固定する (出品のある販売元が増減しても変わらない)
 	const COLORS: Record<string, string> = {
 		mercari: '#257de0',
@@ -41,51 +39,22 @@
 	let canvas: HTMLCanvasElement;
 
 	$effect(() => {
-		const sorted = sortPrices(prices);
-		const values = sorted.map((price) => price.value);
-		const yahoo = new Map(sorted.map((price) => [price.date, price.value]));
 		const sources = [...new Set(listings.map((l) => l.source))].sort();
 		const bySource = sources.map((s) => lowestByDate(listings.filter((l) => l.source === s)));
 		// YYYY/MM/DD は文字列順が日付順
-		const dates = [...new Set([...yahoo.keys(), ...bySource.flatMap((m) => [...m.keys()])])].sort();
+		const dates = [...new Set(bySource.flatMap((m) => [...m.keys()]))].sort();
 		const chart = new Chart(canvas, {
-			type: 'bar',
+			type: 'line',
 			data: {
 				labels: dates.map(formatDate),
-				datasets: [
-					...(sorted.length === 0
-						? []
-						: [
-								{
-									type: 'line' as const,
-									label: '平均',
-									data: Array(dates.length).fill(formatAverage(values)),
-									borderColor: 'rgba(119, 119, 119, 1)',
-									borderDash: [5, 5],
-									tension: 0.1,
-									pointRadius: 0
-								},
-								{
-									type: 'line' as const,
-									label: 'Yahoo',
-									data: dates.map((date) => yahoo.get(date) ?? null),
-									borderColor: '#257de0',
-									backgroundColor: '#257de0',
-									borderWidth: 2,
-									pointRadius: values.length > 30 ? 0 : 3,
-									pointHitRadius: 12
-								}
-							]),
-					...sources.map((source, i) => ({
-						type: 'line' as const,
-						label: sourceLabel(source),
-						data: dates.map((date) => bySource[i].get(date) ?? null),
-						borderColor: colorOf(source),
-						backgroundColor: colorOf(source),
-						spanGaps: true,
-						pointRadius: 3
-					}))
-				]
+				datasets: sources.map((source, i) => ({
+					label: sourceLabel(source),
+					data: dates.map((date) => bySource[i].get(date) ?? null),
+					borderColor: colorOf(source),
+					backgroundColor: colorOf(source),
+					spanGaps: true,
+					pointRadius: 3
+				}))
 			},
 			options: {
 				plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10 } } },
@@ -101,10 +70,6 @@
 	});
 </script>
 
-<div class="flex w-full justify-center">
-	<div class="w-full">
-		<div role="img" aria-label="価格推移のグラフ">
-			<canvas bind:this={canvas}></canvas>
-		</div>
-	</div>
+<div role="img" aria-label="価格推移のグラフ" class="w-full">
+	<canvas bind:this={canvas}></canvas>
 </div>

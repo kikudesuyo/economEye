@@ -1,16 +1,14 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ItemCard from '$lib/components/ItemCard.svelte';
 	import { ApiError, apiRequest } from '$lib/api';
 	import Button from '$lib/components/Button.svelte';
 	import ItemModal from '$lib/components/ItemModal.svelte';
-	import { isOtherItem, isYahooItem } from '$lib/item/listings';
+	import { isOtherItem } from '$lib/item/listings';
 	import ErrorMessage from '$lib/components/ErrorMessage.svelte';
-	import Segmented from '$lib/components/Segmented.svelte';
 	import Main from '$lib/components/Main.svelte';
-	import { today } from '$lib/timeUtils';
 	import type { Item } from '$lib/types';
 
 	let { data } = $props();
@@ -23,24 +21,10 @@
 		data.items.map((item) => ({ ...item, item_name: renamed[String(item.id)] ?? item.item_name }))
 	);
 	const selected = $derived(items.find((item) => item.id === selectedId) ?? null);
-	const date = $derived(today());
 
-	// 技術書の中古が主なので、中古・他店を最初に出す
-	let tab = $state<'other' | 'yahoo' | 'purchased'>(
-		page.url.searchParams.get('tab') === 'yahoo' ? 'yahoo' : 'other'
-	);
-	const tabs = [
-		{ id: 'other', label: '中古・他店' },
-		{ id: 'yahoo', label: 'Yahoo' },
-		{ id: 'purchased', label: '購入済み' }
-	] as const;
-	const view = $derived(tab === 'yahoo' ? 'yahoo' : 'other');
+	const purchased = $derived(page.url.searchParams.get('view') === 'purchased');
 	const shown = $derived(
-		items.filter((item) =>
-			tab === 'purchased'
-				? item.purchased
-				: !item.purchased && (tab === 'yahoo' ? isYahooItem(item) : isOtherItem(item))
-		)
+		items.filter((item) => (purchased ? item.purchased : !item.purchased && isOtherItem(item)))
 	);
 
 	// 整理: まとめて選んで削除する
@@ -50,6 +34,11 @@
 	let deleting = $state(false);
 	let deleteFailed = $state(false);
 	let purchaseError = $state('');
+
+	afterNavigate(() => {
+		stopOrganizing();
+		selectedId = null;
+	});
 
 	const stopOrganizing = () => {
 		organizing = false;
@@ -107,12 +96,13 @@
 		<ErrorMessage message="削除に失敗しました、時間をおいてもう一度お試しください" />
 	{/if}
 	<ErrorMessage message={purchaseError} />
-	<div class="w-full sm:max-w-md">
-		<Segmented
-			options={tabs}
-			bind:value={() => tab, (v) => ((tab = v), stopOrganizing())}
-			label="一覧の種類"
-		/>
+	<div class="flex flex-col gap-1">
+		<h1 class="text-xl font-bold">{purchased ? '購入済み' : '中古・他店'}</h1>
+		<p class="text-xs text-zinc-500">
+			{purchased
+				? '価格の確認を止めた商品'
+				: 'Duet がメルカリや楽天市場などで確認した価格と出品ページのリンク'}
+		</p>
 	</div>
 	<div class="flex items-center justify-between text-sm">
 		<span class="text-zinc-500">{shown.length}件</span>
@@ -130,22 +120,16 @@
 		{#each shown as item (item.id)}
 			<ItemCard
 				{item}
-				{date}
-				{view}
 				selected={organizing ? chosen.includes(item.id) : undefined}
 				onopen={() => (organizing ? toggle(item.id) : (selectedId = item.id))}
 			/>
 		{/each}
 		{#if shown.length === 0}
 			<p class="col-span-full py-10 text-center text-sm text-zinc-500">
-				{tab === 'yahoo'
-					? '商品が登録されていません'
-					: tab === 'other'
-						? '記録はまだありません'
-						: '購入済みの商品はありません'}
+				{purchased ? '購入済みの商品はありません' : '商品が登録されていません'}
 			</p>
 		{/if}
-		{#if tab !== 'purchased' && !organizing}
+		{#if !purchased && !organizing}
 			<a
 				href={resolve('/items/new')}
 				class="flex min-h-14 items-center justify-center rounded-2xl border border-dashed border-zinc-300 py-4 text-sm font-bold text-zinc-600 hover:bg-white"
@@ -173,9 +157,7 @@
 {#if selected}
 	<ItemModal
 		item={selected}
-		{view}
 		onpurchased={(purchased) => setPurchased(selected.id, purchased)}
-		{date}
 		ondelete={() => remove([selected.id])}
 		onclose={() => (selectedId = null)}
 		onrenamed={(saved) => (renamed[String(saved.id)] = saved.item_name)}

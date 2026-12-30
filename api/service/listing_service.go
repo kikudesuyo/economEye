@@ -123,9 +123,8 @@ func parseListing(l ListingInput, now time.Time) (entity.Listing, error) {
 // そうでなければ Yahoo を呼ばず、ほかの販売元の出品を記録するためだけの商品にする
 func AddItem(ctx context.Context, userID, janCode, name, condition string, trackYahoo bool) (*entity.ItemResponse, error) {
 	req := &entity.PostItemRequest{JanCode: janCode, ItemName: name, Condition: condition}
-	if janCode == "" && !trackYahoo {
-		// ISBN 以外の検証は共通の規則を使う
-		req.JanCode = "0000000000000"
+	if janCode == "" && trackYahoo {
+		return nil, xerror.InvalidInputErr(errors.New("jan_code required"))
 	}
 	if err := req.ValidateAndParse(); err != nil {
 		return nil, err

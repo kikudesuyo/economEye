@@ -26,11 +26,15 @@ func (r *PostItemRequest) ValidateAndParse() error {
 		return xerror.InvalidInputErr(errors.New("NUL character"))
 	}
 	r.ItemName = strings.TrimSpace(r.ItemName)
-	if !janCodeRe.MatchString(r.JanCode) {
+	// ISBN や JAN は任意
+	if r.JanCode != "" && !janCodeRe.MatchString(r.JanCode) {
 		return xerror.InvalidInputErr(errors.New("jan_code format"))
 	}
 	if err := validateItemName(r.ItemName); err != nil {
 		return err
+	}
+	if r.Condition == "" {
+		r.Condition = ConditionUsed
 	}
 	switch r.Condition {
 	case ConditionNew, ConditionUsed, ConditionBoth:

@@ -44,7 +44,7 @@ func HandlePostItem(r *http.Request, requestData map[string]interface{}) (handle
 	if err := handler.ValidatePublicRequest(requestData, &req); err != nil {
 		return nil, err
 	}
-	item, err := service.CreateItem(r.Context(), userID, &req)
+	item, err := service.AddItem(r.Context(), userID, req.JanCode, req.ItemName, req.Condition, false)
 	if err != nil {
 		return nil, err
 	}

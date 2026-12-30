@@ -28,7 +28,7 @@ type purchasedItem struct {
 	ISBN  string `json:"isbn"`
 }
 
-// maxListingsPerItem は一覧で返す出品の数。日ごとの価格を全部返すと AI が読めない大きさになる
+// maxListingsPerItem は一覧で返す出品の数。全部返すと AI が読めない大きさになる
 const maxListingsPerItem = 10
 
 type itemSummary struct {
@@ -36,11 +36,8 @@ type itemSummary struct {
 	Title        string                   `json:"title"`
 	ISBN         string                   `json:"isbn"`
 	Condition    string                   `json:"condition"`
-	YahooLatest  *entity.PriceResponse    `json:"yahoo_latest,omitempty" jsonschema:"Yahoo ショッピングの直近の最安値"`
-	YahooLowest  *entity.PriceResponse    `json:"yahoo_lowest,omitempty" jsonschema:"記録した中でいちばん安かった日"`
 	ListingCount int                      `json:"listing_count"`
 	Listings     []entity.ListingResponse `json:"listings" jsonschema:"新しいものから最大10件"`
-	TrackYahoo   bool                     `json:"track_yahoo"`
 	LastChecked  string                   `json:"last_checked,omitempty" jsonschema:"出品を最後に確認した日時。無ければ未確認"`
 	// WatchListings は出品を調べる対象か
 	WatchListings bool `json:"watch_listings" jsonschema:"true の商品は出品を調べる対象"`
@@ -49,19 +46,10 @@ type itemSummary struct {
 func summarize(b entity.ItemResponse) itemSummary {
 	s := itemSummary{
 		ID: b.ID, Title: b.ItemName, LastChecked: b.CheckedAt,
-		WatchListings: !b.TrackYahoo || b.Condition != entity.ConditionNew, ISBN: b.JanCode, Condition: b.Condition, TrackYahoo: b.TrackYahoo,
+		WatchListings: !b.TrackYahoo || b.Condition != entity.ConditionNew, ISBN: b.JanCode, Condition: b.Condition,
 		ListingCount: len(b.Listings), Listings: []entity.ListingResponse{},
 	}
-	// prices と listings はどちらも古い順
-	for _, p := range b.Prices {
-		if p.Value == nil {
-			continue
-		}
-		s.YahooLatest = &p
-		if s.YahooLowest == nil || *p.Value <= *s.YahooLowest.Value {
-			s.YahooLowest = &p
-		}
-	}
+	// listings は古い順
 	for i := len(b.Listings) - 1; i >= 0 && len(s.Listings) < maxListingsPerItem; i-- {
 		s.Listings = append(s.Listings, b.Listings[i])
 	}
@@ -69,10 +57,9 @@ func summarize(b entity.ItemResponse) itemSummary {
 }
 
 type addItemInput struct {
-	Title      string `json:"title" jsonschema:"商品の名前"`
-	ISBN       string `json:"isbn,omitempty" jsonschema:"13桁の ISBN か JAN。分からなければ省略"`
-	Condition  string `json:"condition,omitempty" jsonschema:"new, used, both のいずれか。省略時は used"`
-	TrackYahoo bool   `json:"track_yahoo,omitempty" jsonschema:"true なら Yahoo ショッピングの価格も毎日自動で取る (isbn が必須)。省略時は false"`
+	Title     string `json:"title" jsonschema:"商品の名前"`
+	ISBN      string `json:"isbn,omitempty" jsonschema:"13桁の ISBN か JAN。分からなければ省略"`
+	Condition string `json:"condition,omitempty" jsonschema:"new, used, both のいずれか。省略時は used"`
 }
 
 type listingInput struct {
@@ -122,7 +109,7 @@ func newServer() *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_items",
-		Description: "登録している商品の一覧。商品ごとの Yahoo ショッピングの直近と過去最安の価格、新しい出品を返す。価格を調べるときはこの一覧を正とし、watch_listings が true の商品をすべて調べる。purchased は購入済みなので調べない",
+		Description: "登録している商品の一覧。商品ごとの新しい出品と最後に確認した日時を返す。価格を調べるときはこの一覧を正とし、watch_listings が true の商品をすべて調べる。purchased は購入済みなので調べない",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ listItemsInput) (*mcp.CallToolResult, listItemsOutput, error) {
 		items, err := service.FetchItemList(ctx, userID(ctx))
@@ -147,7 +134,7 @@ func newServer() *mcp.Server {
 		if in.Condition == "" {
 			in.Condition = entity.ConditionUsed
 		}
-		item, err := service.AddItem(ctx, userID(ctx), in.ISBN, in.Title, in.Condition, in.TrackYahoo)
+		item, err := service.AddItem(ctx, userID(ctx), in.ISBN, in.Title, in.Condition, false)
 		if err != nil {
 			return nil, itemSummary{}, toolError(err)
 		}

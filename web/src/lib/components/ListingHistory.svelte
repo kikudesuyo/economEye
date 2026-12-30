@@ -32,8 +32,11 @@
 			{#each shown as l (`${l.url} ${l.price} ${l.observed_at}`)}
 				<li class="flex items-center gap-3 py-2 text-sm">
 					<div class="flex min-w-0 flex-1 flex-col">
-						<span class="truncate">{l.title || sourceLabel(l.source)}</span>
-						<span class="text-xs text-zinc-500">{listingDate(l)} {sourceLabel(l.source)}</span>
+						<span class="font-bold">{sourceLabel(l.source)}</span>
+						{#if l.title && l.title !== sourceLabel(l.source)}
+							<span class="truncate text-xs text-zinc-600">{l.title}</span>
+						{/if}
+						<span class="text-xs text-zinc-400">{listingDate(l)} 確認</span>
 					</div>
 					<span class="font-bold tabular-nums">{formatYen(l.price)}</span>
 					{#if isHttpUrl(l.url)}
