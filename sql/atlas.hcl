@@ -15,7 +15,7 @@ env "local" {
 
 # 本番 / テスト用ブランチ。DATABASE_URL は direct 接続 (-pooler なし) を渡す
 env "remote" {
-  url     = var.database_url
+  url     = "${var.database_url}&search_path=public"
   dev     = "docker://postgres/17/dev?search_path=public"
   schemas = ["public"]
 

@@ -1,0 +1,164 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"time"
+
+	"github.com/kikudesuyo/economEye/api/entity"
+	"github.com/kikudesuyo/economEye/api/library"
+	"github.com/kikudesuyo/economEye/api/repository"
+	"github.com/kikudesuyo/economEye/api/xerror"
+)
+
+var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// FetchItemList は自分の商品を作成順で返す
+func FetchItemList(ctx context.Context, userID string) ([]entity.ItemResponse, error) {
+	db := library.GetDB(ctx)
+	items, err := repository.FetchItemListByUserID(db, userID)
+	if err != nil {
+		return nil, err
+	}
+	return buildItemResponseList(db, items)
+}
+
+// CreateItem は商品を登録する。重複と上限は Yahoo を呼ぶ前と、登録のトランザクション内で確認する
+func CreateItem(ctx context.Context, userID string, req *entity.PostItemRequest) (*entity.ItemResponse, error) {
+	db := library.GetDB(ctx)
+	if err := checkRegistrable(db, userID, req); err != nil {
+		return nil, err
+	}
+
+	yahoo := library.GetYahoo()
+	if yahoo == nil {
+		return nil, xerror.UnknownServerErr(errors.New("yahoo client is not initialized"))
+	}
+	hit, err := yahoo.Lookup(ctx, req.JanCode, req.Condition)
+	if err != nil {
+		return nil, xerror.UpstreamErr(err)
+	}
+	if hit == nil {
+		return nil, xerror.ItemNotFoundErr()
+	}
+
+	tx := repository.BeginTx(db)
+	defer repository.RollbackTx(tx)
+	// 同時登録で上限超過や重複が起きないよう、ユーザー行をロックして調べ直す
+	if err := repository.LockUserByID(tx, userID); err != nil {
+		if xerror.Is(err, xerror.CodeDBRecordNotFound) {
+			return nil, xerror.UnauthorizedErr(errors.New("user not found"))
+		}
+		return nil, err
+	}
+	if err := checkRegistrable(tx, userID, req); err != nil {
+		return nil, err
+	}
+	item := &entity.Item{
+		UserID:    userID,
+		JanCode:   req.JanCode,
+		ItemName:  req.ItemName,
+		Condition: req.Condition,
+		ImageURL:  hit.ImageURL,
+		URL:       hit.URL,
+	}
+	if err := repository.CreateItem(tx, item); err != nil {
+		if xerror.Is(err, xerror.CodeDBDuplicateEntry) {
+			return nil, xerror.DuplicateItemErr()
+		}
+		return nil, err
+	}
+	price := hit.Price
+	if _, err := repository.CreateItemPrice(tx, &entity.ItemPrice{
+		ItemID:    item.ID,
+		PriceDate: library.TodayJST(time.Now()),
+		Price:     &price,
+	}); err != nil {
+		return nil, err
+	}
+	if err := repository.CommitTx(tx); err != nil {
+		return nil, err
+	}
+	return buildItemResponse(db, item)
+}
+
+// checkRegistrable は重複 (先) と 30 件上限を確認する
+func checkRegistrable(db library.IDB, userID string, req *entity.PostItemRequest) error {
+	dup, err := repository.ExistsItem(db, userID, req.JanCode, req.Condition)
+	if err != nil {
+		return err
+	}
+	if dup {
+		return xerror.DuplicateItemErr()
+	}
+	n, err := repository.CountItemByUserID(db, userID)
+	if err != nil {
+		return err
+	}
+	if n >= entity.ItemLimit {
+		return xerror.ItemLimitErr()
+	}
+	return nil
+}
+
+// UpdateItemName は自分の商品の名前を変える。他人の商品や不正な ID は item_not_found
+func UpdateItemName(ctx context.Context, userID, id string, req *entity.PatchItemRequest) (*entity.ItemResponse, error) {
+	if !uuidRe.MatchString(id) {
+		return nil, xerror.ItemNotFoundErr()
+	}
+	db := library.GetDB(ctx)
+	rows, err := repository.UpdateItemName(db, userID, id, req.ItemName)
+	if err != nil {
+		return nil, err
+	}
+	if rows == 0 {
+		return nil, xerror.ItemNotFoundErr()
+	}
+	item, err := repository.GetItemByID(db, userID, id)
+	if err != nil {
+		if xerror.Is(err, xerror.CodeDBRecordNotFound) {
+			return nil, xerror.ItemNotFoundErr()
+		}
+		return nil, err
+	}
+	return buildItemResponse(db, item)
+}
+
+func buildItemResponse(db library.IDB, item *entity.Item) (*entity.ItemResponse, error) {
+	list, err := buildItemResponseList(db, []entity.Item{*item})
+	if err != nil {
+		return nil, err
+	}
+	return &list[0], nil
+}
+
+func buildItemResponseList(db library.IDB, items []entity.Item) ([]entity.ItemResponse, error) {
+	ids := make([]string, len(items))
+	for i, it := range items {
+		ids[i] = it.ID
+	}
+	prices, err := repository.FetchItemPriceListByItemIDs(db, ids)
+	if err != nil {
+		return nil, err
+	}
+	byItem := make(map[string][]entity.PriceResponse, len(items))
+	for _, p := range prices {
+		byItem[p.ItemID] = append(byItem[p.ItemID], entity.PriceResponse{
+			Date:  library.FormatDate(p.PriceDate),
+			Value: p.Price,
+		})
+	}
+	out := make([]entity.ItemResponse, len(items))
+	for i, it := range items {
+		ps := byItem[it.ID]
+		if ps == nil {
+			ps = []entity.PriceResponse{}
+		}
+		out[i] = entity.ItemResponse{
+			ID: it.ID, JanCode: it.JanCode, ItemName: it.ItemName, Condition: it.Condition,
+			ImageURL: it.ImageURL, URL: it.URL, Prices: ps,
+		}
+	}
+	return out, nil
+}
