@@ -131,6 +131,34 @@ func UpdateItemName(ctx context.Context, userID, id string, req *entity.PatchIte
 	return buildItemResponse(db, item)
 }
 
+// SetTargetPrice は目標価格を変える。nil は未設定に戻す。他人の商品や不正な ID は item_not_found
+func SetTargetPrice(ctx context.Context, userID, id string, price *int) (*entity.ItemResponse, error) {
+	if !uuidRe.MatchString(id) {
+		return nil, xerror.ItemNotFoundErr()
+	}
+	if price != nil {
+		if err := entity.ValidateTargetPrice(*price); err != nil {
+			return nil, err
+		}
+	}
+	db := library.GetDB(ctx)
+	rows, err := repository.UpdateItemTargetPrice(db, userID, id, price)
+	if err != nil {
+		return nil, err
+	}
+	if rows == 0 {
+		return nil, xerror.ItemNotFoundErr()
+	}
+	item, err := repository.GetItemByID(db, userID, id)
+	if err != nil {
+		if xerror.Is(err, xerror.CodeDBRecordNotFound) {
+			return nil, xerror.ItemNotFoundErr()
+		}
+		return nil, err
+	}
+	return buildItemResponse(db, item)
+}
+
 // DeleteItem は自分の商品を削除する。他人の商品や不正な ID は item_not_found
 func DeleteItem(ctx context.Context, userID, id string) error {
 	if !uuidRe.MatchString(id) {
@@ -245,8 +273,8 @@ func buildItemResponseList(db library.IDB, items []entity.Item) ([]entity.ItemRe
 			checkedAt = it.CheckedAt.In(library.JST).Format(time.RFC3339)
 		}
 		out[i] = entity.ItemResponse{
-			CheckedAt: checkedAt,
-			ID:        it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition, TrackYahoo: it.TrackYahoo, Purchased: it.PurchasedAt != nil,
+			CheckedAt: checkedAt, TargetPrice: it.TargetPrice,
+			ID: it.ID, JanCode: janCode, ItemName: it.ItemName, Condition: it.Condition, TrackYahoo: it.TrackYahoo, Purchased: it.PurchasedAt != nil,
 			ImageURL: it.ImageURL, URL: it.URL, Prices: ps, Listings: ls,
 		}
 	}

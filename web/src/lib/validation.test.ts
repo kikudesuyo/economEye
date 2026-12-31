@@ -4,7 +4,8 @@ import {
 	isValidEmail,
 	isValidJanCode,
 	isValidName,
-	isValidPassword
+	isValidPassword,
+	parseTargetPrice
 } from '$lib/validation';
 
 describe('isValidJanCode', () => {
@@ -58,6 +59,16 @@ describe('isHttpUrl', () => {
 			'//a.test'
 		]) {
 			expect(isHttpUrl(value)).toBe(false);
+		}
+	});
+});
+
+describe('parseTargetPrice', () => {
+	it('空は未設定、1円以上の整数だけを受け付ける', () => {
+		expect(parseTargetPrice('')).toBeNull();
+		expect(parseTargetPrice(' 800 ')).toBe(800);
+		for (const bad of ['0', '-1', '1.5', 'abc', '100000001']) {
+			expect(parseTargetPrice(bad)).toBeUndefined();
 		}
 	});
 });

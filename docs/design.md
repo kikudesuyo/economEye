@@ -45,6 +45,7 @@ docs/  この文書
 | POST /api/items | 必要 | `{jan_code, item_name, condition}` | 201 `data: Item` |
 | PATCH /api/items/{id} | 必要 | `{item_name}` | 200 `data: Item` |
 | DELETE /api/items/{id} | 必要 | なし | 200 `data: {id}` (価格と出品も消える) |
+| PUT /api/items/{id}/target-price | 必要 | `{target_price}` (1〜100000000 の整数、null で未設定) | 200 `data: Item` |
 | PUT /api/items/{id}/purchased | 必要 | `{purchased}` | 200 `data: Item`。購入済みは価格の取得と記録の対象外で、上限にも数えない |
 
 `Item` = `{id, jan_code, item_name, condition, image_url, url, prices: [{date: "YYYY/MM/DD", value: number|null}]}` (prices は日付の昇順)。
@@ -80,7 +81,8 @@ BLUEPRINT の `A-`/`C-`/`E-` コードは `error.code` に使わず、上の文�
 ## MCP (`/api/mcp`)
 
 AI クライアント (Claude のカスタムコネクタ) 向けの Streamable HTTP。`Authorization: Bearer <MCP_TOKEN>` で認証し、MCP_USER_EMAIL のユーザーとして扱う。MCP_TOKEN が 32 バイト未満か未設定なら 404。
-- ツールは list_items、add_item、record_listings だけ。削除と変更はできない
+- ツールは list_items、add_item、record_listings、set_target_price だけ。削除はできず、変更できるのは目標価格だけ
+- 目標価格 (何円なら買うか) は items.target_price に持つ。価格の数値は DB を正とし、AI クライアントの会話やメモリには持たせない。利用者が決めた値だけを set_target_price で保存する (0 で未設定)
 - record_listings は listings が空でもよく、確認した日時 (checked_at) だけを残す
 - subscriptions/listen は断る (開いたままになるため)
 - add_item は track_yahoo = false が既定で、ISBN が無くても登録できる。true なら画面からの登録と同じ

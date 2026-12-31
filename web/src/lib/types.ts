@@ -22,6 +22,7 @@ export type Item = {
 	track_yahoo?: boolean;
 	purchased?: boolean;
 	checked_at?: string;
+	target_price?: number;
 	prices: Price[];
 	listings?: Listing[];
 };

@@ -24,7 +24,9 @@ type Item struct {
 	PurchasedAt *time.Time `gorm:"column:purchased_at"`
 	// CheckedAt は出品を最後に確認した日時 (出品が無かった場合も入る)
 	CheckedAt *time.Time `gorm:"column:checked_at"`
-	CreatedAt time.Time  `gorm:"column:created_at;->"`
+	// TargetPrice は何円なら買うかの目安。nil は未設定
+	TargetPrice *int      `gorm:"column:target_price"`
+	CreatedAt   time.Time `gorm:"column:created_at;->"`
 }
 
 func (Item) TableName() string { return "items" }

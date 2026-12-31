@@ -119,6 +119,15 @@ const server = http.createServer(async (req, res) => {
 		item.purchased = Boolean(body.purchased);
 		return send(res, 200, { meta: {}, data: item });
 	}
+	const target = /^\/api\/items\/(\d+)\/target-price$/.exec(url.pathname);
+	if (req.method === 'PUT' && target) {
+		const body = await readBody(req);
+		const item = user.items.find((i) => String(i.id) === target[1]);
+		if (!item) return fail(res, 404, 'item_not_found');
+		if (body.target_price === null) delete item.target_price;
+		else item.target_price = body.target_price;
+		return send(res, 200, { meta: {}, data: item });
+	}
 	if (req.method === 'DELETE' && patch) {
 		const index = user.items.findIndex((i) => String(i.id) === patch[1]);
 		if (index < 0) return fail(res, 404, 'item_not_found');
