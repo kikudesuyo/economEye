@@ -74,9 +74,15 @@ test('登録、詳細、商品名の変更、購入済み、削除、ログア�
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toContainText('Duet が出品ページを見て記録した価格');
 	await expect(dialog.getByRole('link', { name: '見る' })).toHaveAttribute('target', '_blank');
+	await dialog.getByLabel('目標価格（円）').fill('2000');
+	await dialog.getByRole('button', { name: '目標を保存' }).click();
+	await expect(dialog.getByRole('button', { name: '保存しました' })).toBeVisible();
+	await dialog.getByRole('button', { name: '閉じる' }).click();
+	await expect(page.getByTestId('item-card')).toContainText('目標 2,000円 以下');
+	await page.getByRole('button', { name: 'リーダブルコードを開く' }).click();
 	await dialog.getByRole('button', { name: '編集' }).click();
 	await dialog.getByLabel('商品名').fill('改訂版');
-	await dialog.getByRole('button', { name: '保存' }).click();
+	await dialog.getByRole('button', { name: '保存', exact: true }).click();
 	await expect(dialog.getByTestId('modal-item-name')).toHaveText('改訂版');
 
 	// 購入済みにするとメニューの「購入済み」へ移る

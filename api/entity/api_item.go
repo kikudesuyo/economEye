@@ -69,6 +69,28 @@ func (r *PutPurchasedRequest) ValidateAndParse() error {
 	return nil
 }
 
+// maxTargetPrice は目標価格の上限 (円)。列の型に収まる値にする
+const maxTargetPrice = 100_000_000
+
+// PutTargetPriceRequest は PUT /api/items/{id}/target-price。null は未設定に戻す
+type PutTargetPriceRequest struct {
+	TargetPrice *int `json:"target_price"`
+}
+
+func (r *PutTargetPriceRequest) ValidateAndParse() error {
+	if r.TargetPrice != nil {
+		return ValidateTargetPrice(*r.TargetPrice)
+	}
+	return nil
+}
+
+func ValidateTargetPrice(price int) error {
+	if price < 1 || price > maxTargetPrice {
+		return xerror.InvalidInputErr(errors.New("target_price out of range"))
+	}
+	return nil
+}
+
 // validateItemName は trim 済みの名前を検証する
 func validateItemName(name string) error {
 	if name == "" {
@@ -87,15 +109,16 @@ type PriceResponse struct {
 
 // ItemResponse は画面に返す Item。prices は日付の昇順
 type ItemResponse struct {
-	ID         string            `json:"id"`
-	JanCode    string            `json:"jan_code"`
-	ItemName   string            `json:"item_name"`
-	Condition  string            `json:"condition"`
-	TrackYahoo bool              `json:"track_yahoo"`
-	Purchased  bool              `json:"purchased"`
-	ImageURL   string            `json:"image_url"`
-	URL        string            `json:"url"`
-	Prices     []PriceResponse   `json:"prices"`
-	Listings   []ListingResponse `json:"listings"`
-	CheckedAt  string            `json:"checked_at,omitempty"` // RFC 3339
+	ID          string            `json:"id"`
+	JanCode     string            `json:"jan_code"`
+	ItemName    string            `json:"item_name"`
+	Condition   string            `json:"condition"`
+	TrackYahoo  bool              `json:"track_yahoo"`
+	Purchased   bool              `json:"purchased"`
+	ImageURL    string            `json:"image_url"`
+	URL         string            `json:"url"`
+	Prices      []PriceResponse   `json:"prices"`
+	Listings    []ListingResponse `json:"listings"`
+	CheckedAt   string            `json:"checked_at,omitempty"` // RFC 3339
+	TargetPrice *int              `json:"target_price,omitempty"`
 }

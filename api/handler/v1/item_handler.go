@@ -97,3 +97,20 @@ func HandlePutPurchased(r *http.Request, requestData map[string]interface{}) (ha
 	}
 	return entity.NewObjectResponse(item), nil
 }
+
+// HandlePutTargetPrice は PUT /api/items/{id}/target-price
+func HandlePutTargetPrice(r *http.Request, requestData map[string]interface{}) (handler.Renderer, error) {
+	userID, err := userIDFrom(r)
+	if err != nil {
+		return nil, err
+	}
+	var req entity.PutTargetPriceRequest
+	if err := handler.ValidatePublicRequest(requestData, &req); err != nil {
+		return nil, err
+	}
+	item, err := service.SetTargetPrice(r.Context(), userID, chi.URLParam(r, "id"), req.TargetPrice)
+	if err != nil {
+		return nil, err
+	}
+	return entity.NewObjectResponse(item), nil
+}

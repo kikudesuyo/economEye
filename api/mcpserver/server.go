@@ -1,4 +1,4 @@
-// Package mcpserver は AI クライアント向けのリモート MCP。できるのは商品の一覧、登録、出品の記録だけ
+// Package mcpserver は AI クライアント向けのリモート MCP。できるのは商品の一覧、登録、出品の記録、目標価格の保存だけ
 package mcpserver
 
 import (
@@ -39,6 +39,7 @@ type itemSummary struct {
 	ListingCount int                      `json:"listing_count"`
 	Listings     []entity.ListingResponse `json:"listings" jsonschema:"新しいものから最大10件"`
 	LastChecked  string                   `json:"last_checked,omitempty" jsonschema:"出品を最後に確認した日時。無ければ未確認"`
+	TargetPrice  *int                     `json:"target_price,omitempty" jsonschema:"利用者が決めた目標価格(円)。この価格以下なら買いどき。無ければ未設定"`
 	// WatchListings は出品を調べる対象か
 	WatchListings bool `json:"watch_listings" jsonschema:"true の商品は出品を調べる対象"`
 }
@@ -47,7 +48,7 @@ func summarize(b entity.ItemResponse) itemSummary {
 	s := itemSummary{
 		ID: b.ID, Title: b.ItemName, LastChecked: b.CheckedAt,
 		WatchListings: !b.TrackYahoo || b.Condition != entity.ConditionNew, ISBN: b.JanCode, Condition: b.Condition,
-		ListingCount: len(b.Listings), Listings: []entity.ListingResponse{},
+		ListingCount: len(b.Listings), Listings: []entity.ListingResponse{}, TargetPrice: b.TargetPrice,
 	}
 	// listings は古い順
 	for i := len(b.Listings) - 1; i >= 0 && len(s.Listings) < maxListingsPerItem; i-- {
@@ -77,6 +78,11 @@ type recordListingsInput struct {
 
 type recordListingsOutput struct {
 	Added int `json:"added"`
+}
+
+type setTargetPriceInput struct {
+	ItemID      string `json:"item_id" jsonschema:"list_items が返す id"`
+	TargetPrice int    `json:"target_price" jsonschema:"目標価格(円)。0 は未設定に戻す"`
 }
 
 // toolError は利用者に見せてよい文言だけを返し、原因はログに残す
@@ -109,7 +115,7 @@ func newServer() *mcp.Server {
 
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_items",
-		Description: "登録している商品の一覧。商品ごとの新しい出品と最後に確認した日時を返す。価格を調べるときはこの一覧を正とし、watch_listings が true の商品をすべて調べる。purchased は購入済みなので調べない",
+		Description: "登録している商品の一覧。商品ごとの新しい出品と最後に確認した日時を返す。価格を調べるときはこの一覧を正とし、watch_listings が true の商品をすべて調べる。purchased は購入済みなので調べない。価格や目標価格はこの一覧の値を使い、会話やメモリに持ち越さない",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ listItemsInput) (*mcp.CallToolResult, listItemsOutput, error) {
 		items, err := service.FetchItemList(ctx, userID(ctx))
@@ -157,6 +163,21 @@ func newServer() *mcp.Server {
 			return nil, recordListingsOutput{}, toolError(err)
 		}
 		return nil, recordListingsOutput{Added: added}, nil
+	})
+
+	mcp.AddTool(s, &mcp.Tool{
+		Name:        "set_target_price",
+		Description: "利用者が決めた目標価格 (何円なら買うか) を商品に保存する。利用者が金額を言ったら、会話やメモリに持たずにここへ保存する。利用者が決めていない金額は保存しない",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, in setTargetPriceInput) (*mcp.CallToolResult, itemSummary, error) {
+		var price *int
+		if in.TargetPrice != 0 {
+			price = &in.TargetPrice
+		}
+		item, err := service.SetTargetPrice(ctx, userID(ctx), in.ItemID, price)
+		if err != nil {
+			return nil, itemSummary{}, toolError(err)
+		}
+		return nil, summarize(*item), nil
 	})
 	return s
 }

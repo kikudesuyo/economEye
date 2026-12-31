@@ -8,17 +8,18 @@
 	import { formatYen } from '$lib/format';
 	import { lastCheckedDay, latestBySource, listingDate, sourceLabel } from '$lib/item/listings';
 	import { renameItemErrorMessage } from '$lib/messages';
-	import { isValidName } from '$lib/validation';
+	import { isValidName, parseTargetPrice } from '$lib/validation';
 	import type { Item } from '$lib/types';
 
 	type Props = {
 		item: Item;
 		onclose: () => void;
 		onrenamed?: (item: Item) => void;
+		ontargetsaved?: () => void;
 		ondelete?: () => void;
 		onpurchased?: (purchased: boolean) => void;
 	};
-	let { item, onclose, onrenamed, ondelete, onpurchased }: Props = $props();
+	let { item, onclose, onrenamed, ontargetsaved, ondelete, onpurchased }: Props = $props();
 
 	// 商品ごとに作り直されるので、初期値だけを使う
 	// svelte-ignore state_referenced_locally
@@ -26,6 +27,9 @@
 	let canEdit = $state(false);
 	let confirmingDelete = $state(false);
 	let error = $state('');
+	// svelte-ignore state_referenced_locally
+	let targetInput = $state(item.target_price === undefined ? '' : String(item.target_price));
+	let targetSaved = $state(false);
 
 	const listings = $derived(item.listings ?? []);
 	const sellers = $derived(latestBySource(listings));
@@ -49,6 +53,27 @@
 			canEdit = false;
 		} catch (e) {
 			error = renameItemErrorMessage(e);
+		}
+	};
+
+	const saveTargetPrice = async (event: SubmitEvent) => {
+		event.preventDefault();
+		error = '';
+		targetSaved = false;
+		const price = parseTargetPrice(targetInput);
+		if (price === undefined) {
+			error = '目標価格は1円以上の整数で入力してください';
+			return;
+		}
+		try {
+			await apiRequest(`/api/items/${encodeURIComponent(String(item.id))}/target-price`, {
+				method: 'PUT',
+				body: { target_price: price }
+			});
+			targetSaved = true;
+			ontargetsaved?.();
+		} catch {
+			error = '目標価格の保存に失敗しました';
 		}
 	};
 
@@ -127,6 +152,24 @@
 				Duet が出品ページを見て記録した価格
 				{checked ? `（最後の確認 ${checked}）` : '（まだ確認していません）'}
 			</p>
+			<form class="flex items-end gap-2" onsubmit={saveTargetPrice} novalidate>
+				<label class="flex min-w-0 flex-1 flex-col gap-1 text-xs font-bold text-zinc-600">
+					目標価格（円）
+					<input
+						bind:value={targetInput}
+						oninput={() => (targetSaved = false)}
+						inputmode="numeric"
+						placeholder="未設定"
+						class="rounded-xl border border-zinc-300 px-3 py-2 text-base font-normal text-zinc-900"
+					/>
+				</label>
+				<button
+					type="submit"
+					class="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-bold text-zinc-700 hover:bg-zinc-200"
+				>
+					{targetSaved ? '保存しました' : '目標を保存'}
+				</button>
+			</form>
 			{#if sellers.length > 0}
 				<ul class="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="販売元ごとの最新価格">
 					{#each sellers as s (s.source)}

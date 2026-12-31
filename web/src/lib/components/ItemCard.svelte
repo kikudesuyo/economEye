@@ -13,6 +13,9 @@
 
 	const sellers = $derived(latestBySource(item.listings ?? []));
 	const checked = $derived(lastCheckedDay(item));
+	const reached = $derived(
+		item.target_price !== undefined && sellers.length > 0 && sellers[0].price <= item.target_price
+	);
 </script>
 
 <button
@@ -58,6 +61,11 @@
 			<span class="block text-lg font-bold tabular-nums">{formatYen(sellers[0].price)}</span>
 		{:else}
 			<span class="block text-xs font-bold text-zinc-500">{checked ? '出品なし' : '価格なし'}</span>
+		{/if}
+		{#if item.target_price !== undefined}
+			<span class="block text-[11px] {reached ? 'font-bold text-emerald-600' : 'text-zinc-500'}">
+				目標 {formatYen(item.target_price)}{reached ? ' 以下' : ''}
+			</span>
 		{/if}
 	</span>
 </button>

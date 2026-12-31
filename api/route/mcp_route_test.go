@@ -57,7 +57,7 @@ func TestMCPTools(t *testing.T) {
 		}
 		return rec.Body.String()
 	}
-	if got := call(listTools); !strings.Contains(got, "record_listings") || !strings.Contains(got, "add_item") {
+	if got := call(listTools); !strings.Contains(got, "record_listings") || !strings.Contains(got, "add_item") || !strings.Contains(got, "set_target_price") {
 		t.Fatal(got)
 	}
 	add := call(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"add_item","arguments":{"title":"本"}}}`)
@@ -66,6 +66,9 @@ func TestMCPTools(t *testing.T) {
 		t.Fatal(add)
 	}
 	id, _, _ := strings.Cut(rest, `"`)
+	if got := call(`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"set_target_price","arguments":{"item_id":"` + id + `","target_price":900}}}`); !strings.Contains(got, `"target_price":900`) {
+		t.Fatalf("目標価格: %s", got)
+	}
 	got := call(`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"record_listings","arguments":{"item_id":"` + id + `","listings":[{"price":800,"url":"https://jp.mercari.com/item/m1"}]}}}`)
 	if !strings.Contains(got, `"added":1`) {
 		t.Fatal(got)

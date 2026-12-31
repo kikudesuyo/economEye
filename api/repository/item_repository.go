@@ -83,3 +83,10 @@ func UpdateItemCheckedAt(db library.IDB, id string, at time.Time) error {
 	return handleDatabaseError(library.NewSession(db).Model(&entity.Item{}).
 		Where("id = ?", id).Update("checked_at", at).Error)
 }
+
+// UpdateItemTargetPrice は自分の商品の目標価格を変え、変えた行数を返す。nil は未設定
+func UpdateItemTargetPrice(db library.IDB, userID, id string, price *int) (int64, error) {
+	res := library.NewSession(db).Model(&entity.Item{}).
+		Where("id = ? AND user_id = ?", id, userID).Update("target_price", price)
+	return res.RowsAffected, handleDatabaseError(res.Error)
+}

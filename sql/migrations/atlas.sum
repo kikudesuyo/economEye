@@ -1,7 +1,8 @@
-h1:Y7x+ZLNfEERbmEUmvj3JFXZTGfab2y41LviEcH6XAvM=
+h1:boQTS67/1yWbTC0PDKl+56vkNhfXSa8LW7RuLb7xK00=
 20261230000000_init.sql h1:LQsCiVOsiudRhfSTGcODv3uv8p7U0BTirIQk33IGs9o=
 20261230010000_email_lowercase.sql h1:zBpiYtvwX98Fcy0tLBwhNzNdhGrEsuIjRh7V6iV1hkU=
 20261230020000_listings.sql h1:8bXLJaqtjPpUcWzO3IC/9b8XHKJfL/VGWUTo4rirMG8=
 20261230030000_track_yahoo.sql h1:BMnDb0VO+dpixlVPFOl6imPxD4jual829mSl/De5P+o=
 20261230040000_purchased.sql h1:qAgFmGWc9jKfNQeVNumeZ4UJDwjX5KJkcShKda/7S74=
 20261230050000_checked_at.sql h1:6HN5ywdjNlRxx4rs//voClLwaz01MECewqDKi4FqMVs=
+20261231000000_target_price.sql h1:SQ1y1pDJneYFCTeaSAznlJDG4TIwvBcLeIiV/6VlvDM=

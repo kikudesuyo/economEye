@@ -161,5 +161,6 @@
 		ondelete={() => remove([selected.id])}
 		onclose={() => (selectedId = null)}
 		onrenamed={(saved) => (renamed[String(saved.id)] = saved.item_name)}
+		ontargetsaved={() => invalidateAll()}
 	/>
 {/if}
